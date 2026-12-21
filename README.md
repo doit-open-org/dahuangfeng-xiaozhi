@@ -1,6 +1,40 @@
-# An MCP-based Chatbot | 一个基于 MCP 的聊天机器人
+# 大黄蜂 ESP32-S3 智能音箱
 
-（中文 | [English](README_en.md) | [日本語](README_ja.md)）
+**中文** | [English](README_en.md) | [日本語](README_ja.md)
+
+![大黄蜂智能音箱，7014 负责语音前端，ESP32-S3 负责联网和触屏交互](docs/intro.png)
+
+大黄蜂是一款基于 [小智 ESP32](https://github.com/78/xiaozhi-esp32) 的触屏 AI 音箱，使用 [MZ33-JJYX-S3-7014](firmware/doit/MZ33-JJYX-S3-7014) 主板。7014 负责语音输入和唤醒词检测，ESP32-S3 负责 Wi-Fi 连接和触屏交互。连接 Wi-Fi 后，可以唤醒音箱进行语音对话，屏幕会随聆听、思考等状态显示动态表情。
+
+听音乐时，可以通过蓝牙播放手机里的歌曲，也可以直接播放 TF 卡里的音乐。固件通过 MCP 提供音源切换、曲目查询和切歌功能。接入支持这些工具的 AI 服务后，可以试着说“切换到 TF 卡模式”或“播放下一首”。
+
+## 常用操作
+
+| 操作 | 在主页 | 在音乐页 |
+| --- | --- | --- |
+| 单击电源键 | 开始或结束对话，音量条显示时先收起音量条 | 播放或暂停 |
+| 单击模式键 | 进入音乐页 | 暂停播放并返回主页 |
+| 双击模式键 | — | 在蓝牙和 TF 卡之间切换 |
+| 单击音量 + / − | 调高或调低音量 | 调高或调低音量 |
+| 长按音量 + / − | — | 上一首 / 下一首 |
+
+## 硬件与固件
+
+| 模块 | 板级配置 |
+| --- | --- |
+| 主控与存储 | ESP32-S3，16 MB Flash，启用 PSRAM |
+| 显示与触控 | 360 × 360 LCD，JD9855 显示驱动，CST816D 触控 |
+| 音频 | 语音芯片通过 UART 与主控通信，音频输入和输出采样率均为 24 kHz |
+| 资源分区 | [分区表](firmware/doit/MZ33-JJYX-S3-7014/16m_mz33.csv) 为 `doit_assets` 预留 10 MiB |
+
+开发时可从 [引脚定义](firmware/doit/MZ33-JJYX-S3-7014/config.h)、[板级配置](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board) 和 [主板初始化与按键逻辑](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc) 入手。构建时，系统会将[随项目提供的资源](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) 打包为 `doit_assets.bin`。
+
+## 小智 ESP32 上游资料
+
+以下资料介绍上游项目的通用功能和其他开发板。大黄蜂的硬件选型和固件配置以本页上方的说明为准。
+
+<details>
+<summary>展开上游项目介绍、硬件清单和开发文档</summary>
 
 ## 视频
 
@@ -159,3 +193,5 @@
    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
  </picture>
 </a>
+
+</details>

@@ -1,6 +1,40 @@
-# MCP ベースのチャットボット
+# バンブルビー ESP32-S3 スマートスピーカー
 
-（日本語 | [中文](README.md) | [English](README_en.md)）
+[中文](README.md) | [English](README_en.md) | **日本語**
+
+![音声処理を7014、通信とタッチ操作をESP32-S3が担当するバンブルビーの本体と構成図](docs/intro.png)
+
+バンブルビーは、[Xiaozhi ESP32](https://github.com/78/xiaozhi-esp32) をベースに、[MZ33-JJYX-S3-7014](firmware/doit/MZ33-JJYX-S3-7014) 基板を搭載したタッチパネル付き AI スピーカーです。7014 が音声入力とウェイクワードの検出を、ESP32-S3 が Wi-Fi 接続と画面操作を担当します。Wi-Fi に接続して呼びかけると、AI と会話できます。音声の聞き取り中や応答を考えている間は、画面の表情が変わります。
+
+スマートフォンの音楽を Bluetooth で再生したり、microSD（TF）カードの曲を直接再生したりできます。音源の切り替え、曲の検索、曲送りに対応した MCP ツールも利用できます。対応する AI サービスに接続したら、「TF カードに切り替えて」「次の曲をかけて」と話しかけてみてください。
+
+## ボタン操作
+
+| 操作 | ホーム画面 | 音楽画面 |
+| --- | --- | --- |
+| 電源ボタンを押す | 会話を開始・終了する。音量バーの表示中は、最初の操作でバーを閉じる | 再生・一時停止 |
+| モードボタンを押す | 音楽画面を開く | 再生を一時停止してホーム画面に戻る |
+| モードボタンを 2 回押す | — | Bluetooth と TF カードを切り替える |
+| ＋ / − を押す | 音量を上げる / 下げる | 音量を上げる / 下げる |
+| ＋ / − を長押しする | — | 前の曲 / 次の曲 |
+
+## ハードウェアとファームウェア
+
+| 項目 | 仕様 |
+| --- | --- |
+| マイコンとメモリ | ESP32-S3、16 MB フラッシュメモリ、PSRAM 有効 |
+| 画面とタッチ操作 | 360 × 360 LCD、JD9855 ディスプレイドライバー、CST816D タッチコントローラー |
+| 音声 | 音声チップと ESP32-S3 は UART で通信。入出力のサンプリング周波数はともに 24 kHz |
+| リソース領域 | [パーティションテーブル](firmware/doit/MZ33-JJYX-S3-7014/16m_mz33.csv) で `doit_assets` に 10 MiB を割り当て |
+
+開発時は、[ピン配置](firmware/doit/MZ33-JJYX-S3-7014/config.h)、[基板の初期設定](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board)、[基板の初期化とボタン処理](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc) を参照してください。ビルド時に[同梱のリソース](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) から `doit_assets.bin` が生成されます。
+
+## Xiaozhi ESP32 の参考資料
+
+以下は開発元のプロジェクトや他の基板に関する資料です。バンブルビーの仕様と設定は上の表を参照してください。
+
+<details>
+<summary>開発元のプロジェクト概要、対応基板、開発ガイドを表示</summary>
 
 ## 動画
 
@@ -154,4 +188,6 @@ Feishuドキュメントチュートリアルをご覧ください：
    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
  </picture>
-</a> 
+</a>
+
+</details>

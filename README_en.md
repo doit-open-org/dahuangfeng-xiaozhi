@@ -1,6 +1,40 @@
-# An MCP-based Chatbot
+# Bumblebee ESP32-S3 Smart Speaker
 
-(English | [中文](README.md) | [日本語](README_ja.md))
+[中文](README.md) | **English** | [日本語](README_ja.md)
+
+![Bumblebee speaker with a 7014 voice processor and an ESP32-S3 for connectivity and touchscreen controls](docs/intro.png)
+
+Bumblebee is a touchscreen AI speaker built on [Xiaozhi ESP32](https://github.com/78/xiaozhi-esp32) and the [MZ33-JJYX-S3-7014 board](firmware/doit/MZ33-JJYX-S3-7014). The 7014 handles voice input and wake word detection. The ESP32-S3 manages Wi-Fi and the touchscreen. Once connected to Wi-Fi, wake the speaker to start a conversation. Animated expressions show when it’s listening or thinking.
+
+Stream music from your phone over Bluetooth or play tracks from a microSD (TF) card. The firmware exposes MCP tools for switching sources, browsing tracks and skipping songs. With a compatible AI service, try “Switch to the SD card” or “Play the next track.”
+
+## Controls
+
+| Button | Home screen | Music screen |
+| --- | --- | --- |
+| Press Power | Start or end a conversation. If the volume bar is visible, the first press dismisses it. | Play or pause |
+| Press Mode | Open the music screen | Pause playback and return home |
+| Double-press Mode | — | Switch between Bluetooth and the TF card |
+| Press + / − | Raise / lower the volume | Raise / lower the volume |
+| Hold + / − | — | Previous / next track |
+
+## Hardware and firmware
+
+| Component | Configuration |
+| --- | --- |
+| Controller and memory | ESP32-S3, 16 MB flash, PSRAM enabled |
+| Display and touch | 360 × 360 LCD, JD9855 display driver, CST816D touch controller |
+| Audio | The voice processor communicates with the ESP32-S3 over UART. Input and output both use a 24 kHz sample rate. |
+| Assets | The [partition table](firmware/doit/MZ33-JJYX-S3-7014/16m_mz33.csv) reserves 10 MiB for `doit_assets`. |
+
+See the [pin assignments](firmware/doit/MZ33-JJYX-S3-7014/config.h), [board defaults](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board) and [board initialization and button handlers](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc). The build packages the [bundled assets](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) into `doit_assets.bin`.
+
+## Upstream Xiaozhi ESP32 documentation
+
+The material below covers the upstream project and other boards. For Bumblebee hardware and firmware settings, use the tables above.
+
+<details>
+<summary>Show the upstream overview, supported boards and developer guides</summary>
 
 ## Video
 
@@ -154,4 +188,6 @@ Other client projects using the XiaoZhi communication protocol:
    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
  </picture>
-</a> 
+</a>
+
+</details>
