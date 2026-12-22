@@ -29,6 +29,21 @@ Stream music from your phone over Bluetooth or play tracks from a microSD (TF) c
 
 See the [pin assignments](firmware/doit/MZ33-JJYX-S3-7014/config.h), [board defaults](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board) and [board initialization and button handlers](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc). The build packages the [bundled assets](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) into `doit_assets.bin`.
 
+## Contact us
+
+Get in touch to discuss technical questions, custom hardware or business partnerships.
+
+- Email [lihonggang@doit.am](mailto:lihonggang@doit.am)
+- Where to buy
+  1. [DOIT](https://www.doiting.com/product/ai-speaker)
+  2. [Taobao](https://item.taobao.com/item.htm?abbucket=0&id=1106259343032)
+
+Scan the QR code to connect on WeChat.
+
+![WeChat contact QR code](docs/wechat_qrcode.jpg)
+
+We welcome discussions about ESP32, AI hardware and embedded systems development.
+
 ## Upstream Xiaozhi ESP32 documentation
 
 The material below covers the upstream project and other boards. For Bumblebee hardware and firmware settings, use the tables above.

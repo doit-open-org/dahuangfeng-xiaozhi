@@ -29,6 +29,21 @@
 
 开发时可从 [引脚定义](firmware/doit/MZ33-JJYX-S3-7014/config.h)、[板级配置](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board) 和 [主板初始化与按键逻辑](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc) 入手。构建时，系统会将[随项目提供的资源](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) 打包为 `doit_assets.bin`。
 
+## 联系我们
+
+技术交流、硬件定制或商业合作：
+
+- Email: [lihonggang@doit.am](mailto:lihonggang@doit.am)
+- 产品购买链接：
+  1. [https://www.doiting.com/product/ai-speaker](https://www.doiting.com/product/ai-speaker)
+  2. [https://item.taobao.com/item.htm?abbucket=0&id=1106259343032](https://item.taobao.com/item.htm?abbucket=0&id=1106259343032)
+
+微信：
+
+![微信联系方式](docs/wechat_qrcode.jpg)
+
+欢迎交流 ESP32、AI 硬件和嵌入式系统开发。
+
 ## 小智 ESP32 上游资料
 
 以下资料介绍上游项目的通用功能和其他开发板。大黄蜂的硬件选型和固件配置以本页上方的说明为准。

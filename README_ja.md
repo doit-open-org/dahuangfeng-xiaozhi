@@ -29,6 +29,21 @@
 
 開発時は、[ピン配置](firmware/doit/MZ33-JJYX-S3-7014/config.h)、[基板の初期設定](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board)、[基板の初期化とボタン処理](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc) を参照してください。ビルド時に[同梱のリソース](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) から `doit_assets.bin` が生成されます。
 
+## お問い合わせ
+
+技術的なご質問やハードウェアのカスタマイズ、業務提携については、お気軽にお問い合わせください。
+
+- メール [lihonggang@doit.am](mailto:lihonggang@doit.am)
+- 製品のご購入
+  1. [DOIT](https://www.doiting.com/product/ai-speaker)
+  2. [淘宝（Taobao）](https://item.taobao.com/item.htm?abbucket=0&id=1106259343032)
+
+WeChat でのお問い合わせは、以下の QR コードを読み取ってください。
+
+![WeChat 連絡先の QR コード](docs/wechat_qrcode.jpg)
+
+ESP32、AI ハードウェア、組み込みシステム開発に関する情報交換も歓迎します。
+
 ## Xiaozhi ESP32 の参考資料
 
 以下は開発元のプロジェクトや他の基板に関する資料です。バンブルビーの仕様と設定は上の表を参照してください。
