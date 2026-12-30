@@ -29,6 +29,18 @@
 
 開発時は、[ピン配置](firmware/doit/MZ33-JJYX-S3-7014/config.h)、[基板の初期設定](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board)、[基板の初期化とボタン処理](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc) を参照してください。ビルド時に[同梱のリソース](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) から `doit_assets.bin` が生成されます。
 
+## ファームウェアのビルド
+
+ESP-IDF 5.5.4 の環境を有効にしてから、プロジェクトのルートディレクトリで次のコマンドを実行します。
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build
+```
+
+ルートディレクトリに `sdkconfig` がない場合、ESP-IDF はプロジェクト、ESP32-S3、MZ33 の順にデフォルト設定を読み込み、`sdkconfig` を自動生成してファームウェアをビルドします。既存の `sdkconfig` がある場合は、その設定が優先されます。基板のデフォルト設定に戻すには、既存の `sdkconfig` を別名に変更してバックアップを残し、上記のコマンドを実行してください。
+
+`sdkconfig` と `build/` ディレクトリがない状態からビルドし、生成された `sdkconfig` がリポジトリ内のファイルとバイト単位で一致することを確認しました。ビルドで生成された `build/xiaozhi.bin` と `build/doit_assets.bin` の実機での動作は未確認です。
+
 ## お問い合わせ
 
 技術的なご質問やハードウェアのカスタマイズ、業務提携については、お気軽にお問い合わせください。

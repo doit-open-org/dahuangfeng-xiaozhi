@@ -29,6 +29,18 @@
 
 开发时可从 [引脚定义](firmware/doit/MZ33-JJYX-S3-7014/config.h)、[板级配置](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board) 和 [主板初始化与按键逻辑](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc) 入手。构建时，系统会将[随项目提供的资源](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) 打包为 `doit_assets.bin`。
 
+## 构建固件
+
+激活 ESP-IDF 5.5.4 环境后，在项目根目录执行以下命令：
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build
+```
+
+如果根目录缺少 `sdkconfig`，ESP-IDF 会依次加载项目、ESP32-S3 和 MZ33 的默认配置，自动生成 `sdkconfig` 并编译固件。已有的 `sdkconfig` 优先于默认配置。若要恢复板级默认值，请先将现有 `sdkconfig` 改名备份，再执行上述命令。
+
+已在没有 `sdkconfig` 和 `build/` 的环境中完成构建，生成的 `sdkconfig` 与仓库版本逐字节一致。构建产物包括 `build/xiaozhi.bin` 和 `build/doit_assets.bin`，尚未验证实机运行。
+
 ## 联系我们
 
 技术交流、硬件定制或商业合作：

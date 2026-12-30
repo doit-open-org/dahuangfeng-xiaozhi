@@ -29,6 +29,18 @@ Stream music from your phone over Bluetooth or play tracks from a microSD (TF) c
 
 See the [pin assignments](firmware/doit/MZ33-JJYX-S3-7014/config.h), [board defaults](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board) and [board initialization and button handlers](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc). The build packages the [bundled assets](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) into `doit_assets.bin`.
 
+## Building the firmware
+
+Activate the ESP-IDF 5.5.4 environment, then run the following command from the project root.
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build
+```
+
+If the project root has no `sdkconfig`, ESP-IDF loads the project, ESP32-S3 and MZ33 defaults in that order, generates `sdkconfig` and builds the firmware. Settings in an existing `sdkconfig` take precedence over the defaults. To restore the board defaults, rename the existing `sdkconfig` to keep a backup, then run the command above.
+
+A clean build with no `sdkconfig` or `build/` directory produced a `sdkconfig` identical byte for byte to the version in the repository. The build generated `build/xiaozhi.bin` and `build/doit_assets.bin`. This build has yet to be tested on hardware.
+
 ## Contact us
 
 Get in touch to discuss technical questions, custom hardware or business partnerships.
