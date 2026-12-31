@@ -2,9 +2,24 @@
 
 [中文](README.md) | **English** | [日本語](README_ja.md)
 
-![Bumblebee speaker with a 7014 voice processor and an ESP32-S3 for connectivity and touchscreen controls](docs/intro.png)
-
 Bumblebee is a touchscreen AI speaker built on [Xiaozhi ESP32](https://github.com/78/xiaozhi-esp32) and the [MZ33-JJYX-S3-7014 board](firmware/doit/MZ33-JJYX-S3-7014). The 7014 handles voice input and wake word detection. The ESP32-S3 manages Wi-Fi and the touchscreen. Once connected to Wi-Fi, wake the speaker to start a conversation. Animated expressions show when it’s listening or thinking.
+
+## Branch and voice protocol guide
+
+Choose a branch for your service, then a transport for your network. Stay on `main` for Xiaozhi services and MCP music controls. For a direct connection to OpenAI Live with an API key, switch to the [`openai` branch](https://github.com/doit-open-org/dahuangfeng-xiaozhi/blob/openai/README_en.md).
+
+| Service and branch | Voice protocol | How it works | Build configuration |
+| --- | --- | --- | --- |
+| Xiaozhi · `main` | [MQTT + UDP](docs/mqtt-udp.md) | MQTT carries control messages. UDP carries two-way audio. | [`build.cfg`](firmware/doit/MZ33-JJYX-S3-7014/build.cfg) |
+| Xiaozhi · `main` | [WebSocket](docs/websocket.md) | JSON control messages and binary audio share one connection. | `build.cfg` |
+| OpenAI Live · `openai` | WebRTC (default) | HTTPS establishes the session. WebRTC audio requires UDP. | [`live.cfg` setup guide](https://github.com/doit-open-org/dahuangfeng-xiaozhi/blob/openai/README_en.md) |
+| OpenAI Live · `openai` | WebSocket (WSS) | Events and audio share one TLS connection. Useful when UDP is restricted. | `live.cfg` |
+
+The two services use different WebSocket message formats. Connecting directly to OpenAI requires switching branches and flashing the Live firmware. Changing the Xiaozhi WebSocket URL alone will not work. [MCP](docs/mcp-usage.md) invokes device tools while the selected voice protocol carries audio.
+
+[Building the firmware](#building-the-firmware) · [Controls](#controls) · [Hardware and firmware](#hardware-and-firmware) · [Contact us](#contact-us)
+
+![Bumblebee speaker with a 7014 voice processor and an ESP32-S3 for connectivity and touchscreen controls](docs/intro.png)
 
 Stream music from your phone over Bluetooth or play tracks from a microSD (TF) card. The firmware exposes MCP tools for switching sources, browsing tracks and skipping songs. With a compatible AI service, try “Switch to the SD card” or “Play the next track.”
 
@@ -24,7 +39,7 @@ Stream music from your phone over Bluetooth or play tracks from a microSD (TF) c
 | --- | --- |
 | Controller and memory | ESP32-S3, 16 MB flash, PSRAM enabled |
 | Display and touch | 360 × 360 LCD, JD9855 display driver, CST816D touch controller |
-| Audio | The voice processor communicates with the ESP32-S3 over UART. Input and output both use a 24 kHz sample rate. |
+| Audio | The 7014 connects over UART. The [VB driver](main/audio/codecs/vb_audio_codec.cc) uses 16 kHz for both input and output. |
 | Assets | The [partition table](firmware/doit/MZ33-JJYX-S3-7014/16m_mz33.csv) reserves 10 MiB for `doit_assets`. |
 
 See the [pin assignments](firmware/doit/MZ33-JJYX-S3-7014/config.h), [board defaults](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board) and [board initialization and button handlers](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc). The build packages the [bundled assets](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) into `doit_assets.bin`.
@@ -36,6 +51,24 @@ Activate the ESP-IDF 5.5.4 environment, then run the following command from the 
 ```bash
 idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build
 ```
+
+### Selecting a Xiaozhi protocol
+
+By default, the [firmware](main/application.cc) uses the settings returned by the OTA service. It prefers MQTT + UDP when both configurations are present and uses WebSocket when only WebSocket is configured. If neither is supplied, it tries MQTT. A successful connection still requires valid service settings.
+
+To use a fixed Xiaozhi-compatible WebSocket server, run the following command.
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg menuconfig
+```
+
+Under **Xiaozhi Assistant**, enable **Force Fixed Websocket** and set **Websocket URL** and **Websocket Access Token**. Save, connect the device with a USB data cable, then build, flash and open the serial monitor.
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build flash monitor
+```
+
+### Configuration and build outputs
 
 If the project root has no `sdkconfig`, ESP-IDF loads the project, ESP32-S3 and MZ33 defaults in that order, generates `sdkconfig` and builds the firmware. Settings in an existing `sdkconfig` take precedence over the defaults. To restore the board defaults, rename the existing `sdkconfig` to keep a backup, then run the command above.
 

@@ -2,9 +2,24 @@
 
 [中文](README.md) | [English](README_en.md) | **日本語**
 
-![音声処理を7014、通信とタッチ操作をESP32-S3が担当するバンブルビーの本体と構成図](docs/intro.png)
-
 バンブルビーは、[Xiaozhi ESP32](https://github.com/78/xiaozhi-esp32) をベースに、[MZ33-JJYX-S3-7014](firmware/doit/MZ33-JJYX-S3-7014) 基板を搭載したタッチパネル付き AI スピーカーです。7014 が音声入力とウェイクワードの検出を、ESP32-S3 が Wi-Fi 接続と画面操作を担当します。Wi-Fi に接続して呼びかけると、AI と会話できます。音声の聞き取り中や応答を考えている間は、画面の表情が変わります。
+
+## ブランチと音声プロトコルの選び方
+
+接続先に合わせてブランチを選び、ネットワーク環境に応じて通信方式を決めます。Xiaozhi のサービスや MCP による音楽操作を使う場合は、この `main` ブランチを使用します。API キーで OpenAI Live に直接接続する場合は [`openai` ブランチ](https://github.com/doit-open-org/dahuangfeng-xiaozhi/blob/openai/README_ja.md) に切り替えてください。
+
+| サービスとブランチ | 音声プロトコル | 通信方式 | ビルド設定 |
+| --- | --- | --- | --- |
+| Xiaozhi · `main` | [MQTT + UDP](docs/mqtt-udp.md) | 制御メッセージは MQTT、双方向の音声は UDP で送受信します | [`build.cfg`](firmware/doit/MZ33-JJYX-S3-7014/build.cfg) |
+| Xiaozhi · `main` | [WebSocket](docs/websocket.md) | JSON の制御メッセージとバイナリ音声を同じ接続で送受信します | `build.cfg` |
+| OpenAI Live · `openai` | WebRTC（初期値） | HTTPS でセッションを確立します。WebRTC の音声通信には UDP が必要です | [`live.cfg` 設定ガイド](https://github.com/doit-open-org/dahuangfeng-xiaozhi/blob/openai/README_ja.md) |
+| OpenAI Live · `openai` | WebSocket (WSS) | イベントと音声を 1 本の TLS 接続で送受信します。UDP が制限された環境に適しています | `live.cfg` |
+
+両サービスでは WebSocket のメッセージ形式が異なります。OpenAI に直接接続するにはブランチを切り替え、Live 版を書き込んでください。Xiaozhi の WebSocket URL を変更するだけでは接続できません。[MCP](docs/mcp-usage.md) はデバイスのツールを呼び出すために使い、音声は選択したプロトコルで送受信します。
+
+[ファームウェアのビルド](#ファームウェアのビルド) · [ボタン操作](#ボタン操作) · [ハードウェアとファームウェア](#ハードウェアとファームウェア) · [お問い合わせ](#お問い合わせ)
+
+![音声処理を7014、通信とタッチ操作をESP32-S3が担当するバンブルビーの本体と構成図](docs/intro.png)
 
 スマートフォンの音楽を Bluetooth で再生したり、microSD（TF）カードの曲を直接再生したりできます。音源の切り替え、曲の検索、曲送りに対応した MCP ツールも利用できます。対応する AI サービスに接続したら、「TF カードに切り替えて」「次の曲をかけて」と話しかけてみてください。
 
@@ -24,7 +39,7 @@
 | --- | --- |
 | マイコンとメモリ | ESP32-S3、16 MB フラッシュメモリ、PSRAM 有効 |
 | 画面とタッチ操作 | 360 × 360 LCD、JD9855 ディスプレイドライバー、CST816D タッチコントローラー |
-| 音声 | 音声チップと ESP32-S3 は UART で通信。入出力のサンプリング周波数はともに 24 kHz |
+| 音声 | 7014 と ESP32-S3 は UART で通信します。[VB ドライバー](main/audio/codecs/vb_audio_codec.cc) の入出力はともに 16 kHz です |
 | リソース領域 | [パーティションテーブル](firmware/doit/MZ33-JJYX-S3-7014/16m_mz33.csv) で `doit_assets` に 10 MiB を割り当て |
 
 開発時は、[ピン配置](firmware/doit/MZ33-JJYX-S3-7014/config.h)、[基板の初期設定](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board)、[基板の初期化とボタン処理](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc) を参照してください。ビルド時に[同梱のリソース](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) から `doit_assets.bin` が生成されます。
@@ -36,6 +51,24 @@ ESP-IDF 5.5.4 の環境を有効にしてから、プロジェクトのルート
 ```bash
 idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build
 ```
+
+### Xiaozhi のプロトコル選択
+
+初期設定では、[ファームウェア](main/application.cc) が OTA サービスから受け取った設定に従って接続方式を選びます。両方の設定がある場合は MQTT + UDP を優先し、WebSocket の設定だけがある場合は WebSocket を使います。どちらもない場合は MQTT を試みますが、接続には有効なサービス設定が必要です。
+
+Xiaozhi 互換の WebSocket サーバーに接続先を固定する場合は、次のコマンドを実行します。
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg menuconfig
+```
+
+**Xiaozhi Assistant** で **Force Fixed Websocket** を有効にし、**Websocket URL** と **Websocket Access Token** を設定します。保存後、データ通信対応の USB ケーブルで接続し、次のコマンドでビルド、書き込み、シリアルモニターの起動を行います。
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build flash monitor
+```
+
+### 設定ファイルとビルド成果物
 
 ルートディレクトリに `sdkconfig` がない場合、ESP-IDF はプロジェクト、ESP32-S3、MZ33 の順にデフォルト設定を読み込み、`sdkconfig` を自動生成してファームウェアをビルドします。既存の `sdkconfig` がある場合は、その設定が優先されます。基板のデフォルト設定に戻すには、既存の `sdkconfig` を別名に変更してバックアップを残し、上記のコマンドを実行してください。
 

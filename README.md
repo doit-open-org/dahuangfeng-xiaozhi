@@ -2,9 +2,24 @@
 
 **中文** | [English](README_en.md) | [日本語](README_ja.md)
 
-![大黄蜂智能音箱，7014 负责语音前端，ESP32-S3 负责联网和触屏交互](docs/intro.png)
-
 大黄蜂是一款基于 [小智 ESP32](https://github.com/78/xiaozhi-esp32) 的触屏 AI 音箱，使用 [MZ33-JJYX-S3-7014](firmware/doit/MZ33-JJYX-S3-7014) 主板。7014 负责语音输入和唤醒词检测，ESP32-S3 负责 Wi-Fi 连接和触屏交互。连接 Wi-Fi 后，可以唤醒音箱进行语音对话，屏幕会随聆听、思考等状态显示动态表情。
+
+## 分支与语音协议导览
+
+先按目标服务选择分支，再按网络条件选择协议。使用小智服务或通过 MCP 控制音乐，留在当前 `main` 分支。要用 API Key 直连 OpenAI Live，请切换到 [`openai` 分支](https://github.com/doit-open-org/dahuangfeng-xiaozhi/blob/openai/README.md)。
+
+| 服务与分支 | 语音协议 | 传输方式 | 构建入口 |
+| --- | --- | --- | --- |
+| 小智 · `main` | [MQTT + UDP](docs/mqtt-udp.md) | MQTT 传控制消息，UDP 传双向音频 | [`build.cfg`](firmware/doit/MZ33-JJYX-S3-7014/build.cfg) |
+| 小智 · `main` | [WebSocket](docs/websocket.md) | 同一连接传 JSON 控制消息和二进制音频 | `build.cfg` |
+| OpenAI Live · `openai` | WebRTC（默认） | HTTPS 建立会话，音频走 WebRTC，需放行 UDP | [`live.cfg` 配置指南](https://github.com/doit-open-org/dahuangfeng-xiaozhi/blob/openai/README.md) |
+| OpenAI Live · `openai` | WebSocket (WSS) | 事件与音频共用一条 TLS 连接，适合 UDP 受限的网络 | `live.cfg` |
+
+两个分支的 WebSocket 消息格式不同。直连 OpenAI 需要切换分支并重新烧录，仅修改小智的 WebSocket 地址无法切换服务。[MCP](docs/mcp-usage.md) 用于调用设备工具，音频仍由所选语音协议传输。
+
+[构建固件](#构建固件) · [常用操作](#常用操作) · [硬件与固件](#硬件与固件) · [联系我们](#联系我们)
+
+![大黄蜂智能音箱，7014 负责语音前端，ESP32-S3 负责联网和触屏交互](docs/intro.png)
 
 听音乐时，可以通过蓝牙播放手机里的歌曲，也可以直接播放 TF 卡里的音乐。固件通过 MCP 提供音源切换、曲目查询和切歌功能。接入支持这些工具的 AI 服务后，可以试着说“切换到 TF 卡模式”或“播放下一首”。
 
@@ -24,7 +39,7 @@
 | --- | --- |
 | 主控与存储 | ESP32-S3，16 MB Flash，启用 PSRAM |
 | 显示与触控 | 360 × 360 LCD，JD9855 显示驱动，CST816D 触控 |
-| 音频 | 语音芯片通过 UART 与主控通信，音频输入和输出采样率均为 24 kHz |
+| 音频 | 7014 通过 UART 连接主控，[VB 驱动](main/audio/codecs/vb_audio_codec.cc) 的输入和输出采样率均为 16 kHz |
 | 资源分区 | [分区表](firmware/doit/MZ33-JJYX-S3-7014/16m_mz33.csv) 为 `doit_assets` 预留 10 MiB |
 
 开发时可从 [引脚定义](firmware/doit/MZ33-JJYX-S3-7014/config.h)、[板级配置](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board) 和 [主板初始化与按键逻辑](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc) 入手。构建时，系统会将[随项目提供的资源](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) 打包为 `doit_assets.bin`。
@@ -36,6 +51,24 @@
 ```bash
 idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build
 ```
+
+### 选择小智协议
+
+默认情况下，[固件](main/application.cc) 根据 OTA 服务下发的配置选择协议。两种配置同时存在时优先 MQTT + UDP，仅有 WebSocket 配置时使用 WebSocket。两者都缺失时会尝试 MQTT，连接仍需有效的服务配置。
+
+如需固定连接到兼容小智协议的 WebSocket 服务器，请执行以下命令。
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg menuconfig
+```
+
+在 **Xiaozhi Assistant** 中启用 **Force Fixed Websocket**，填写 **Websocket URL** 和 **Websocket Access Token**。保存后用 USB 数据线连接设备，执行以下命令编译、烧录并查看串口日志。
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build flash monitor
+```
+
+### 配置与构建产物
 
 如果根目录缺少 `sdkconfig`，ESP-IDF 会依次加载项目、ESP32-S3 和 MZ33 的默认配置，自动生成 `sdkconfig` 并编译固件。已有的 `sdkconfig` 优先于默认配置。若要恢复板级默认值，请先将现有 `sdkconfig` 改名备份，再执行上述命令。
 
