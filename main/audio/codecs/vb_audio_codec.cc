@@ -50,9 +50,13 @@ void vbAudioCodec::SetOutputVolume(int volume){
 
 #ifdef CONFIG_USE_AUDIO_CODEC_ENCODE_OPUS
 bool vbAudioCodec::InputData(std::vector<uint8_t>& opus) {
-    opus.resize(40);
+    opus.resize(CONFIG_VB_AUDIO_INPUT_FRAME_LEN);
     int samples = Read((uint8_t *)opus.data(), opus.size());
     if (samples > 0) {
+#ifdef CONFIG_OPENAI_LIVE
+        // Opus 需要真实包长，多余的零字节会改变解码结果。
+        opus.resize(samples);
+#endif
         return true;
     }
     return false;

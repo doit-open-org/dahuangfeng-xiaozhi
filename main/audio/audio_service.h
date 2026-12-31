@@ -1,6 +1,7 @@
 #ifndef AUDIO_SERVICE_H
 #define AUDIO_SERVICE_H
 
+#include <atomic>
 #include <memory>
 #include <deque>
 #include <condition_variable>
@@ -109,6 +110,10 @@ public:
     void SetCallbacks(AudioServiceCallbacks& callbacks);
 
     bool PushPacketToDecodeQueue(std::unique_ptr<AudioStreamPacket> packet, bool wait = false);
+#ifdef CONFIG_OPENAI_LIVE
+    /** 接收 Live 的 24 kHz 单声道 PCM16，采样数无效、服务停止或队列超时时返回 false。 */
+    bool PushLivePcm(const int16_t* pcm, size_t samples);
+#endif
     std::unique_ptr<AudioStreamPacket> PopPacketFromSendQueue();
     void PlaySound(const std::string_view& ogg);
     bool ReadAudioData(std::vector<int16_t>& data, int sample_rate, int samples);
@@ -154,7 +159,11 @@ private:
     bool wake_word_initialized_ = false;
     bool audio_processor_initialized_ = false;
     bool voice_detected_ = false;
+#ifdef CONFIG_OPENAI_LIVE
+    std::atomic<bool> service_stopped_{true};
+#else
     bool service_stopped_ = true;
+#endif
     bool audio_input_need_warmup_ = false;
 
     esp_timer_handle_t audio_power_timer_ = nullptr;

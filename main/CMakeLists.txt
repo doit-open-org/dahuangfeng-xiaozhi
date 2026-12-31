@@ -27,8 +27,6 @@ set(SOURCES "audio/audio_codec.cc"
             "display/lvgl_display/jpg/image_to_jpeg.cpp"
             "display/lvgl_display/jpg/jpeg_encoder.cpp"
             "protocols/protocol.cc"
-            "protocols/mqtt_protocol.cc"
-            "protocols/websocket_protocol.cc"
             "mcp_server.cc"
             "system_info.cc"
             "application.cc"
@@ -39,6 +37,15 @@ set(SOURCES "audio/audio_codec.cc"
             "assets.cc"
             "main.cc"
             )
+
+if(CONFIG_OPENAI_LIVE)
+    list(APPEND SOURCES "protocols/openai_live.cc")
+    if(CONFIG_OPENAI_LIVE_WEBSOCKET)
+        list(APPEND SOURCES "protocols/live_websocket.cc")
+    endif()
+else()
+    list(APPEND SOURCES "protocols/mqtt_protocol.cc" "protocols/websocket_protocol.cc")
+endif()
 
 set(INCLUDE_DIRS "." "display" "display/lvgl_display" "display/lvgl_display/jpg" "audio" "protocols")
 
@@ -227,6 +234,11 @@ idf_component_register(SRCS ${SOURCES}
                     LDFRAGMENTS "link.lf"
                     WHOLE_ARCHIVE
                     )
+
+if(CONFIG_OPENAI_LIVE_WEBSOCKET)
+    # 复用 SDK 的字幕分段规则，保持两种传输方式的显示一致。
+    target_include_directories(${COMPONENT_LIB} PRIVATE "${PROJECT_DIR}/.live/sdk/components/live_esp32")
+endif()
 
 # Use target_compile_definitions to define BOARD_TYPE, BOARD_NAME
 # If BOARD_NAME is empty, use BOARD_TYPE

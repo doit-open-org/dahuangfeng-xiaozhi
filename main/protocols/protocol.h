@@ -1,6 +1,7 @@
 #ifndef PROTOCOL_H
 #define PROTOCOL_H
 
+#include "sdkconfig.h"
 #include <cJSON.h>
 #include <string>
 #include <functional>
@@ -12,6 +13,9 @@ struct AudioStreamPacket {
     int frame_duration = 0;
     uint32_t timestamp = 0;
     std::vector<uint8_t> payload;
+#ifdef CONFIG_OPENAI_LIVE
+    std::vector<int16_t> pcm;  // Live 已完成解码，保留采样对齐并与本地 Opus 提示音共用队列。
+#endif
 };
 
 struct BinaryProtocol2 {

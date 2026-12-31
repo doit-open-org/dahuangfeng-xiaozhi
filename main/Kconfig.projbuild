@@ -1,5 +1,36 @@
 menu "Xiaozhi Assistant"
 
+config OPENAI_LIVE
+    bool "OpenAI Live (MZ33 live.cfg only)"
+    depends on MBEDTLS_SSL_DTLS_SRTP && USE_AUDIO_CODEC_ENCODE_OPUS && !USE_AUDIO_CODEC_DECODE_OPUS
+
+if OPENAI_LIVE
+    choice OPENAI_LIVE_TRANSPORT
+        prompt "OpenAI Live Transport"
+        default OPENAI_LIVE_WEBRTC
+
+        config OPENAI_LIVE_WEBRTC
+            bool "WebRTC"
+
+        config OPENAI_LIVE_WEBSOCKET
+            bool "WebSocket (WSS)"
+            depends on WS_TRANSPORT && LOG_DYNAMIC_LEVEL_CONTROL
+    endchoice
+
+    config OPENAI_BASE_URL
+        string "OpenAI Base URL"
+        default "https://api.openai.com/v1"
+        help
+            HTTPS API prefix including the version. The device sends your API
+            key to this host and appends /live/sessions for HTTPS or WSS.
+
+    config OPENAI_API_KEY
+        string "OpenAI API Key"
+        help
+            For private development only. The key is stored in sdkconfig.live
+            and embedded in the firmware. Do not distribute either file.
+endif
+
 config OTA_URL
     string "Default OTA URL"
     default "https://api.tenclass.net/xiaozhi/ota/"

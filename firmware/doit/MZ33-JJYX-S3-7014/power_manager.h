@@ -85,7 +85,7 @@ private:
         ESP_ERROR_CHECK(adc_oneshot_read(adc_handle_, adc_channel_, &adc_value));
         if (do_calibration_) {
             ESP_ERROR_CHECK(adc_cali_raw_to_voltage(adc_cali_handle_, adc_value, &voltage));
-            ESP_LOGI(TAG, "ADC Cali Voltage: %d mV act: %d mV",  voltage, (voltage*61/10)-120);
+            // ESP_LOGI(TAG, "ADC Cali Voltage: %d mV act: %d mV",  voltage, (voltage*61/10)-120);
             adc_value = voltage;
         }
 
@@ -169,7 +169,7 @@ private:
             is_shutdown_active_ = false;
         }
 
-        ESP_LOGI("PowerManager", "ADC value: %d average: %ld level: %ld", adc_value, average_adc, battery_level_);
+        // ESP_LOGI("PowerManager", "ADC value: %d average: %ld level: %ld", adc_value, average_adc, battery_level_);
     }
 
     bool example_adc_calibration_init(adc_unit_t unit, adc_channel_t channel, adc_atten_t atten, adc_cali_handle_t *out_handle)

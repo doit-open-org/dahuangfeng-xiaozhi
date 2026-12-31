@@ -1,4 +1,5 @@
 #include "audio_service.h"
+#include <algorithm>
 #include <esp_log.h>
 #include <cstring>
 
@@ -16,6 +17,11 @@
 #endif
 
 #define TAG "AudioService"
+
+#ifdef CONFIG_OPENAI_LIVE
+static constexpr int kLiveRate = 24000;  // Live SDK 解码后的单声道采样率。
+static constexpr size_t kLiveFrameSamples = kLiveRate / 50;  // 每包最多 20 ms，避免超过 VB 发送缓冲区。
+#endif
 
 #if defined(CONFIG_USE_AUDIO_CODEC_ENCODE_OPUS) && (CONFIG_USE_WAKE_WORD_DETECT || CONFIG_USE_AUDIO_PROCESSOR)
 #error "audio_processor或wake_word_detect需要额外的opus编码器, 但是解码器传过来的已经是opus编码的音频数据了, 所以不能同时使用"
@@ -309,21 +315,19 @@ void AudioService::AudioInputTask() {
             int samples = OPUS_FRAME_DURATION_MS * 16000 / 1000;
             if (samples > 0) {
                 if (ReadAudioData(data, 16000, samples)) {
-                    if(curr_play_sound_ != nullptr){
-                        continue;
-                    }
-                    if (audio_send_queue_.size() < MAX_SEND_PACKETS_IN_QUEUE) {
+                    {
+                        std::lock_guard<std::mutex> lock(audio_queue_mutex_);
+                        if (curr_play_sound_ || audio_send_queue_.size() >= MAX_SEND_PACKETS_IN_QUEUE) {
+                            continue;
+                        }
                         auto packet = std::make_unique<AudioStreamPacket>();
                         packet->payload = std::move(data);
                         packet->frame_duration = OPUS_FRAME_DURATION_MS;
                         packet->sample_rate = 16000;
-                        {
-                            std::lock_guard<std::mutex> lock(audio_queue_mutex_);
-                            audio_send_queue_.push_back(std::move(packet));
-                        }
-                        if (callbacks_.on_send_queue_available) {
-                            callbacks_.on_send_queue_available();
-                        }
+                        audio_send_queue_.push_back(std::move(packet));
+                    }
+                    if (callbacks_.on_send_queue_available) {
+                        callbacks_.on_send_queue_available();
                     }
                     continue;
                 }else{
@@ -402,6 +406,13 @@ void AudioService::AudioOutputTask() {
 }
 
 void AudioService::OpusCodecTask() {
+#ifdef CONFIG_OPENAI_LIVE
+    // 本地提示音会切换 Opus 采样率，不能与 Live 共用有状态的重采样器。
+    OpusResampler live_resampler;
+    if (codec_->output_sample_rate() != kLiveRate) {
+        live_resampler.Configure(kLiveRate, codec_->output_sample_rate());
+    }
+#endif
     while (true) {
         std::unique_lock<std::mutex> lock(audio_queue_mutex_);
         audio_queue_cv_.wait(lock, [this]() {
@@ -418,6 +429,22 @@ void AudioService::OpusCodecTask() {
             auto packet = std::move(audio_decode_queue_.front());
             audio_decode_queue_.pop_front();
             audio_queue_cv_.notify_all();
+#ifdef CONFIG_OPENAI_LIVE
+            if (!packet->pcm.empty()) {
+                // 持锁完成单帧转换，避免 ResetDecoder 清空队列后又插入上一轮语音。
+                auto task = std::make_unique<AudioTask>();
+                task->type = kAudioTaskTypeDecodeToPlaybackQueue;
+                if (codec_->output_sample_rate() == kLiveRate) {
+                    task->pcm = std::move(packet->pcm);
+                } else {
+                    task->pcm.resize(live_resampler.GetOutputSamples(packet->pcm.size()));
+                    live_resampler.Process(packet->pcm.data(), packet->pcm.size(), task->pcm.data());
+                }
+                audio_playback_queue_.push_back(std::move(task));
+                audio_queue_cv_.notify_all();
+                continue;
+            }
+#endif
             lock.unlock();
 
             if(packet->timestamp == 0xFFFFFFFE){
@@ -541,6 +568,37 @@ void AudioService::PushTaskToEncodeQueue(AudioTaskType type, std::vector<int16_t
     audio_encode_queue_.push_back(std::move(task));
     audio_queue_cv_.notify_all();
 }
+
+#ifdef CONFIG_OPENAI_LIVE
+bool AudioService::PushLivePcm(const int16_t* pcm, size_t samples) {
+    // Opus 最短帧为 2.5 ms，按整帧校验可保证 SILK 重采样后的采样数为整数。
+    if (!pcm || !samples || samples % (kLiveRate / 400) != 0) {
+        return false;
+    }
+    // SDK 首次写入可能包含多帧预缓冲数据，整批预留空间，避免超时后只播放半批。
+    const size_t packets = 1 + (samples - 1) / kLiveFrameSamples;
+    if (packets > MAX_DECODE_PACKETS_IN_QUEUE) {
+        return false;
+    }
+    std::unique_lock<std::mutex> lock(audio_queue_mutex_);
+    if (!audio_queue_cv_.wait_for(lock, std::chrono::milliseconds(500), [this, packets]() {
+            return service_stopped_ || audio_decode_queue_.size() + packets <= MAX_DECODE_PACKETS_IN_QUEUE;
+        }) || service_stopped_) {
+        return false;
+    }
+    while (samples) {
+        const size_t count = std::min(samples, kLiveFrameSamples);
+        auto packet = std::make_unique<AudioStreamPacket>();
+        packet->sample_rate = kLiveRate;
+        packet->pcm.assign(pcm, pcm + count);
+        audio_decode_queue_.push_back(std::move(packet));
+        pcm += count;
+        samples -= count;
+    }
+    audio_queue_cv_.notify_all();
+    return true;
+}
+#endif
 
 bool AudioService::PushPacketToDecodeQueue(std::unique_ptr<AudioStreamPacket> packet, bool wait) {
     std::unique_lock<std::mutex> lock(audio_queue_mutex_);

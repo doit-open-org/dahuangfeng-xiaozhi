@@ -17,3 +17,7 @@ mmap_generate_*.h
 **/00-zuowei-dqy-c3-7014/
 **/MZ64_S3_7014_4G/
 CLAUDE.md
+/.live/
+/build-live/
+/sdkconfig.live
+/sdkconfig.live.old

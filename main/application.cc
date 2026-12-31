@@ -3,8 +3,13 @@
 #include "display.h"
 #include "system_info.h"
 #include "audio_codec.h"
+#ifdef CONFIG_OPENAI_LIVE
+#include "openai_live.h"
+#include <esp_app_desc.h>
+#else
 #include "mqtt_protocol.h"
 #include "websocket_protocol.h"
+#endif
 #include "assets/lang_config.h"
 #include "mcp_server.h"
 #include "assets.h"
@@ -520,8 +525,13 @@ void Application::Start() {
     // Check for new assets version
     CheckAssetsVersion();
 
-    // Check for new firmware version or get the MQTT broker address
     Ota ota;
+#ifdef CONFIG_OPENAI_LIVE
+    // Live 直接向 OpenAI 申请会话，无需等待小智的激活和协议下发。
+    ota.MarkCurrentVersionValid();
+    display->SetStatus(Lang::Strings::LOADING_PROTOCOL);
+    protocol_ = std::make_unique<OpenAiLive>();
+#else
     CheckNewVersion(ota);
 
     // Initialize the protocol
@@ -544,6 +554,7 @@ void Application::Start() {
         protocol_ = std::make_unique<MqttProtocol>();
     }
 #endif
+#endif
 
     protocol_->OnConnected([this]() {
         DismissAlert();
@@ -553,11 +564,13 @@ void Application::Start() {
         last_error_message_ = message;
         xEventGroupSetBits(event_group_, MAIN_EVENT_ERROR);
     });
+#ifndef CONFIG_OPENAI_LIVE
     protocol_->OnIncomingAudio([this](std::unique_ptr<AudioStreamPacket> packet) {
         if (device_state_ == kDeviceStateSpeaking && !aborted_) {
             audio_service_.PushPacketToDecodeQueue(std::move(packet));
         }
     });
+#endif
     protocol_->OnAudioChannelOpened([this, codec, &board]() {
         board.SetPowerSaveMode(false);
         if (protocol_->server_sample_rate() != codec->output_sample_rate()) {
@@ -573,6 +586,7 @@ void Application::Start() {
             SetDeviceState(kDeviceStateIdle);
         });
     });
+#ifndef CONFIG_OPENAI_LIVE
     protocol_->OnIncomingJson([this, display](const cJSON* root) {
         // Parse JSON data
         auto type = cJSON_GetObjectItem(root, "type");
@@ -687,6 +701,7 @@ void Application::Start() {
             ESP_LOGW(TAG, "Unknown message type: %s", type->valuestring);
         }
     });
+#endif
     bool protocol_started = protocol_->Start();
 
     SystemInfo::PrintHeapStats();
@@ -694,7 +709,11 @@ void Application::Start() {
 
     has_server_time_ = ota.HasServerTime();
     if (protocol_started) {
+#ifdef CONFIG_OPENAI_LIVE
+        std::string message = std::string(Lang::Strings::VERSION) + esp_app_get_description()->version;
+#else
         std::string message = std::string(Lang::Strings::VERSION) + ota.GetCurrentVersion();
+#endif
         display->ShowNotification(message.c_str());
         display->SetChatMessage("system", "");
         // Play the success sound to indicate the device is ready
@@ -755,6 +774,10 @@ void Application::Schedule(std::function<void()> callback) {
 // If other tasks need to access the websocket or chat state,
 // they should use Schedule to call this function
 void Application::MainEventLoop() {
+#ifdef CONFIG_OPENAI_LIVE
+    constexpr TickType_t kLivePollInterval = pdMS_TO_TICKS(100);  // 秒级刷新会错过快速交替的字幕。
+    TickType_t last_poll = 0;
+#endif
     while (true) {
         auto bits = xEventGroupWaitBits(event_group_, MAIN_EVENT_SCHEDULE |
             MAIN_EVENT_SEND_AUDIO |
@@ -796,6 +819,14 @@ void Application::MainEventLoop() {
             }
         }
 
+#ifdef CONFIG_OPENAI_LIVE
+        // 持续采集时音频事件会唤醒主循环，静音时仍有每秒的时钟事件。
+        const auto now = xTaskGetTickCount();
+        if (device_state_ == kDeviceStateListening && protocol_ && now - last_poll >= kLivePollInterval) {
+            last_poll = now;
+            static_cast<OpenAiLive*>(protocol_.get())->Poll();
+        }
+#endif
         if (bits & MAIN_EVENT_CLOCK_TICK) {
             clock_ticks_++;
             auto display = Board::GetInstance().GetDisplay();
@@ -1011,6 +1042,11 @@ void Application::StartListeningAndPlayHere(void) {
 }
 
 void Application::WakeWordInvoke(const std::string& wake_word) {
+#ifdef CONFIG_OPENAI_LIVE
+    // 复用按键的会话入口，跳过小智协议的 UDP 初始化包。
+    if (device_state_ == kDeviceStateIdle) ToggleChatState();
+    return;
+#endif
     // if (device_state_ == kDeviceStateIdle) {
     //     ToggleChatState();
     //     Schedule([this, wake_word]() {
@@ -1221,6 +1257,10 @@ void Application::ShowOtaInfo(const std::string& code,const std::string& ip) {
 #endif
 
 void Application::SendChatText(const std::string &text) {
+#ifdef CONFIG_OPENAI_LIVE
+    // 文本指令不能隐式开启持续采集麦克风的会话。
+    return;
+#endif
   if (protocol_ == nullptr) {
     return;
   }

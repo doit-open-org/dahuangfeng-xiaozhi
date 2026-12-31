@@ -1,12 +1,86 @@
-# バンブルビー ESP32-S3 スマートスピーカー
+# バンブルビー ESP32-S3 · OpenAI Live 音声対話スピーカー
 
 [中文](README.md) | [English](README_en.md) | **日本語**
 
+`openai` ブランチは [MZ33-JJYX-S3-7014](firmware/doit/MZ33-JJYX-S3-7014) 向けです。Wi-Fi 経由で OpenAI Live に直接接続し、WebRTC または WebSocket で音声対話ができます。ホーム画面には自分の発言とアシスタントの回答がリアルタイムで表示されます。中継サーバーの構築は不要です。
+
 ![音声処理を7014、通信とタッチ操作をESP32-S3が担当するバンブルビーの本体と構成図](docs/intro.png)
 
-バンブルビーは、[Xiaozhi ESP32](https://github.com/78/xiaozhi-esp32) をベースに、[MZ33-JJYX-S3-7014](firmware/doit/MZ33-JJYX-S3-7014) 基板を搭載したタッチパネル付き AI スピーカーです。7014 が音声入力とウェイクワードの検出を、ESP32-S3 が Wi-Fi 接続と画面操作を担当します。Wi-Fi に接続して呼びかけると、AI と会話できます。音声の聞き取り中や応答を考えている間は、画面の表情が変わります。
+## 初回のビルドと書き込み
 
-スマートフォンの音楽を Bluetooth で再生したり、microSD（TF）カードの曲を直接再生したりできます。音源の切り替え、曲の検索、曲送りに対応した MCP ツールも利用できます。対応する AI サービスに接続したら、「TF カードに切り替えて」「次の曲をかけて」と話しかけてみてください。
+**`idf.py` を実行するときは毎回 [`live.cfg`](firmware/doit/MZ33-JJYX-S3-7014/live.cfg) を指定してください。** `build.cfg` は Xiaozhi 版用です。Live 版では Xiaozhi のアクティベーション、起動時の OTA 更新確認、MCP ツールの登録を省略します。Bluetooth と TF カードの音楽再生は本体のボタンで操作できます。
+
+### 1. 依存関係の準備
+
+Git をインストールし、ESP-IDF 5.5.4 の環境を有効にします。下表のモデルを利用できるプロジェクトの API キーを用意し、リポジトリのルートで次のコマンドを実行します。どちらの接続方式でも準備スクリプトが必要です。指定バージョンの SDK と依存ファイルが `.live/` にダウンロードされます。
+
+```bash
+python scripts/prepare_live.py
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/live.cfg menuconfig
+```
+
+### 2. 接続設定
+
+**Xiaozhi Assistant** メニューで次の 3 項目を設定し、保存して終了します。
+
+| 項目 | 設定内容 |
+| --- | --- |
+| OpenAI Live Transport | 初期値は WebRTC。UDP が制限されている場合は WebSocket (WSS) を試してください |
+| OpenAI Base URL | 初期値は `https://api.openai.com/v1`。独自のゲートウェイでもバージョンを含む HTTPS URL を指定します |
+| OpenAI API Key | `Bearer ` や空白を付けずにキーだけを入力します |
+
+**個人の開発・検証用です。** 端末は設定した接続先にキーを送信します。信頼できるサービスの URL と、そのサービスが発行したキーを使用してください。キーは `sdkconfig.live` に平文で保存され、`sdkconfig.live.old` にも残る場合があります。ファームウェアにも埋め込まれるため、これらの設定ファイル、`build-live/`、ファームウェア、フラッシュのバックアップを共有しないでください。
+
+### 3. ビルド、書き込み、シリアルモニター
+
+データ通信対応の USB ケーブルでスピーカーを接続し、リポジトリのルートで次のコマンドを実行します。シリアルモニターは `Ctrl+]` で終了できます。
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/live.cfg build flash monitor
+```
+
+ビルドだけを行う場合は次のコマンドを実行します。
+
+```bash
+idf.py @firmware/doit/MZ33-JJYX-S3-7014/live.cfg build
+```
+
+### 4. 会話の開始
+
+1. 初回の Wi-Fi 設定では、画面に表示されたアクセスポイントにスマートフォンで接続します。案内に従って設定ページを開き、自宅の Wi-Fi を選んでパスワードを入力します。
+2. ホーム画面で電源ボタンを押すか、ウェイクワードを発声します。**Live** と表示されてから話しかけてください。
+3. 画面下部には直近の発話者の字幕が表示され、長い文はスクロールします。発話が重なった場合は、最後に文字起こしが届いた方の字幕に切り替わります。
+4. 電源ボタンをもう一度押すと終了します。**セッション中はマイクの音声が継続的に送信され、API 利用料が発生する場合があります。**
+
+## 接続方式と音声設定
+
+どちらの方式でも同じ Base URL を使います。例えば `https://voice.example.com/v1` と入力すると、ファームウェアが自動で `/live/sessions` を追加します。
+
+| 接続方式 | 接続先 | 通信要件 |
+| --- | --- | --- |
+| [WebRTC](https://github.com/openai/openai-live-esp32) | `POST https://voice.example.com/v1/live/sessions` | HTTPS でセッションを確立します。WebRTC の音声通信には UDP が必要です |
+| [WebSocket](https://developers.openai.com/api/docs/guides/voice-websockets?api=live) | `wss://voice.example.com/v1/live/sessions` | イベントと双方向の音声を 1 本の TLS 接続で送受信します。Live 対応のゲートウェイが必要です |
+
+| 設定項目 | 現在の値 |
+| --- | --- |
+| 音声モデル | `gpt-live-1.2` |
+| 質問の委譲先となる Responses モデル | `gpt-6-luna` |
+| 音声 | `marin` |
+| アシスタントへの指示 | ユーザーの言語で簡潔に答え、必要に応じて質問を委譲する |
+
+接続方式、URL、キーを `menuconfig` で変更したら、保存して再ビルドし、書き込んでください。モデル、音声、指示はコード内で定義しています。WebRTC は [SDK](https://github.com/openai/openai-live-esp32) の音声モデルと音声を使用し、[セッション初期化処理](main/protocols/openai_live.cc) で指示と委譲先のモデルを指定します。WebSocket では [`kLiveStart`](main/protocols/live_ws_events.h) に 4 項目をまとめて定義しています。
+
+## 設定ファイルとトラブルシューティング
+
+[`live.cfg`](firmware/doit/MZ33-JJYX-S3-7014/live.cfg) を使うと、設定はルートの `sdkconfig.live` に保存され、`build-live/xiaozhi.bin` と `build-live/doit_assets.bin` が生成されます。設定ファイルがない場合、ESP-IDF はプロジェクト、チップ、基板、[Live の初期設定](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.live) を読み込んで再生成します。既存の設定が優先されます。初期値に戻す場合は `sdkconfig.live` をバックアップして別の場所に移し、再度 `menuconfig` でキーを入力してください。
+
+| 症状 | 確認事項 |
+| --- | --- |
+| `sdkconfig` や Live メニューが見つからない | コマンドに `@firmware/doit/MZ33-JJYX-S3-7014/live.cfg` を指定し、`sdkconfig.live` を確認します |
+| Live コンポーネントが見つからない | ESP-IDF 環境を有効にし、`python scripts/prepare_live.py` を再実行します |
+| 接続中のまま進まない | Wi-Fi、キー、モデルの利用権限、Base URL を確認します。WebRTC のシグナリング成功後に通話できない場合は、UDP の制限を確認するか WSS を試します |
+| WebSocket のアップグレードに失敗する | Live の WebSocket 接続に対応しているか確認します。Realtime API 専用のゲートウェイでは接続できません |
+| 音声は聞こえるが字幕が出ない | ホーム画面に戻り、サービスが `session.input_transcript.delta` と `session.output_transcript.delta` を送信しているか確認します。[音声と字幕の処理](main/audio/README.md)も参照してください |
 
 ## ボタン操作
 
@@ -24,22 +98,14 @@
 | --- | --- |
 | マイコンとメモリ | ESP32-S3、16 MB フラッシュメモリ、PSRAM 有効 |
 | 画面とタッチ操作 | 360 × 360 LCD、JD9855 ディスプレイドライバー、CST816D タッチコントローラー |
-| 音声 | 音声チップと ESP32-S3 は UART で通信。入出力のサンプリング周波数はともに 24 kHz |
+| 音声 | 7014 と ESP32-S3 は UART で通信。VB ドライバーは 16 kHz、Live SDK は 24 kHz のモノラル PCM を使用 |
 | リソース領域 | [パーティションテーブル](firmware/doit/MZ33-JJYX-S3-7014/16m_mz33.csv) で `doit_assets` に 10 MiB を割り当て |
 
 開発時は、[ピン配置](firmware/doit/MZ33-JJYX-S3-7014/config.h)、[基板の初期設定](firmware/doit/MZ33-JJYX-S3-7014/sdkconfig.defaults.board)、[基板の初期化とボタン処理](firmware/doit/MZ33-JJYX-S3-7014/mz33_s3_701.cc) を参照してください。ビルド時に[同梱のリソース](firmware/doit/MZ33-JJYX-S3-7014/assets/SYS) から `doit_assets.bin` が生成されます。
 
-## ファームウェアのビルド
+## クレジット
 
-ESP-IDF 5.5.4 の環境を有効にしてから、プロジェクトのルートディレクトリで次のコマンドを実行します。
-
-```bash
-idf.py @firmware/doit/MZ33-JJYX-S3-7014/build.cfg build
-```
-
-ルートディレクトリに `sdkconfig` がない場合、ESP-IDF はプロジェクト、ESP32-S3、MZ33 の順にデフォルト設定を読み込み、`sdkconfig` を自動生成してファームウェアをビルドします。既存の `sdkconfig` がある場合は、その設定が優先されます。基板のデフォルト設定に戻すには、既存の `sdkconfig` を別名に変更してバックアップを残し、上記のコマンドを実行してください。
-
-`sdkconfig` と `build/` ディレクトリがない状態からビルドし、生成された `sdkconfig` がリポジトリ内のファイルとバイト単位で一致することを確認しました。ビルドで生成された `build/xiaozhi.bin` と `build/doit_assets.bin` の実機での動作は未確認です。
+本ファームウェアは [Xiaozhi ESP32](https://github.com/78/xiaozhi-esp32) と [OpenAI Live ESP32 SDK](https://github.com/openai/openai-live-esp32) をベースにしています。本プロジェクトは [MIT ライセンス](LICENSE) で公開しています。
 
 ## お問い合わせ
 
@@ -55,166 +121,3 @@ WeChat でのお問い合わせは、以下の QR コードを読み取ってく
 ![WeChat 連絡先の QR コード](docs/wechat_qrcode.jpg)
 
 ESP32、AI ハードウェア、組み込みシステム開発に関する情報交換も歓迎します。
-
-## Xiaozhi ESP32 の参考資料
-
-以下は開発元のプロジェクトや他の基板に関する資料です。バンブルビーの仕様と設定は上の表を参照してください。
-
-<details>
-<summary>開発元のプロジェクト概要、対応基板、開発ガイドを表示</summary>
-
-## 動画
-
-👉 [人間：AIにカメラを装着 vs AI：その場で飼い主が3日間髪を洗っていないことを発見【bilibili】](https://www.bilibili.com/video/BV1bpjgzKEhd/)
-
-👉 [手作りでAIガールフレンドを作る、初心者入門チュートリアル【bilibili】](https://www.bilibili.com/video/BV1XnmFYLEJN/)
-
-## イントロダクション
-
-これはエビ兄さんがオープンソースで公開しているESP32プロジェクトで、MITライセンスのもと、誰でも無料で、商用利用も可能です。
-
-このプロジェクトを通じて、AIハードウェア開発を理解し、急速に進化する大規模言語モデルを実際のハードウェアデバイスに応用できるようになることを目指しています。
-
-ご意見やご提案があれば、いつでもIssueを提出するか、QQグループ：1011329060 にご参加ください。
-
-### MCPであらゆるものを制御
-
-シャオジーAIチャットボットは音声インタラクションの入口として、Qwen / DeepSeekなどの大規模モデルのAI能力を活用し、MCPプロトコルを通じてマルチエンド制御を実現します。
-
-![MCPであらゆるものを制御](docs/mcp-based-graph.jpg)
-
-### 実装済み機能
-
-- Wi-Fi / ML307 Cat.1 4G
-- オフライン音声ウェイクアップ [ESP-SR](https://github.com/espressif/esp-sr)
-- 2種類の通信プロトコルに対応（[Websocket](docs/websocket.md) または MQTT+UDP）
-- OPUSオーディオコーデックを採用
-- ストリーミングASR + LLM + TTSアーキテクチャに基づく音声インタラクション
-- 話者認識、現在話している人を識別 [3D Speaker](https://github.com/modelscope/3D-Speaker)
-- OLED / LCDディスプレイ、表情表示対応
-- バッテリー表示と電源管理
-- 多言語対応（中国語、英語、日本語）
-- ESP32-C3、ESP32-S3、ESP32-P4チッププラットフォーム対応
-- デバイス側MCPによるデバイス制御（音量・明るさ調整、アクション制御など）
-- クラウド側MCPで大規模モデル能力を拡張（スマートホーム制御、PCデスクトップ操作、知識検索、メール送受信など）
-
-## ハードウェア
-
-### ブレッドボード手作り実践
-
-Feishuドキュメントチュートリアルをご覧ください：
-
-👉 [「シャオジーAIチャットボット百科事典」](https://ccnphfhqs21z.feishu.cn/wiki/F5krwD16viZoF0kKkvDcrZNYnhb?from=from_copylink)
-
-ブレッドボードのデモ：
-
-![ブレッドボードデモ](docs/v1/wiring2.jpg)
-
-### 70種類以上のオープンソースハードウェアに対応（一部のみ表示）
-
-- <a href="https://oshwhub.com/li-chuang-kai-fa-ban/li-chuang-shi-zhan-pai-esp32-s3-kai-fa-ban" target="_blank" title="立創・実戦派 ESP32-S3 開発ボード">立創・実戦派 ESP32-S3 開発ボード</a>
-- <a href="https://github.com/espressif/esp-box" target="_blank" title="楽鑫 ESP32-S3-BOX3">楽鑫 ESP32-S3-BOX3</a>
-- <a href="https://docs.m5stack.com/zh_CN/core/CoreS3" target="_blank" title="M5Stack CoreS3">M5Stack CoreS3</a>
-- <a href="https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base" target="_blank" title="AtomS3R + Echo Base">M5Stack AtomS3R + Echo Base</a>
-- <a href="https://gf.bilibili.com/item/detail/1108782064" target="_blank" title="マジックボタン2.4">マジックボタン2.4</a>
-- <a href="https://www.waveshare.net/shop/ESP32-S3-Touch-AMOLED-1.8.htm" target="_blank" title="微雪電子 ESP32-S3-Touch-AMOLED-1.8">微雪電子 ESP32-S3-Touch-AMOLED-1.8</a>
-- <a href="https://github.com/Xinyuan-LilyGO/T-Circle-S3" target="_blank" title="LILYGO T-Circle-S3">LILYGO T-Circle-S3</a>
-- <a href="https://oshwhub.com/tenclass01/xmini_c3" target="_blank" title="エビ兄さん Mini C3">エビ兄さん Mini C3</a>
-- <a href="https://oshwhub.com/movecall/cuican-ai-pendant-lights-up-y" target="_blank" title="Movecall CuiCan ESP32S3">CuiCan AIペンダント</a>
-- <a href="https://github.com/WMnologo/xingzhi-ai" target="_blank" title="無名科技Nologo-星智-1.54">無名科技Nologo-星智-1.54TFT</a>
-- <a href="https://www.seeedstudio.com/SenseCAP-Watcher-W1-A-p-5979.html" target="_blank" title="SenseCAP Watcher">SenseCAP Watcher</a>
-- <a href="https://www.bilibili.com/video/BV1BHJtz6E2S/" target="_blank" title="ESP-HI 超低コストロボット犬">ESP-HI 超低コストロボット犬</a>
-
-<div style="display: flex; justify-content: space-between;">
-  <a href="docs/v1/lichuang-s3.jpg" target="_blank" title="立創・実戦派 ESP32-S3 開発ボード">
-    <img src="docs/v1/lichuang-s3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/espbox3.jpg" target="_blank" title="楽鑫 ESP32-S3-BOX3">
-    <img src="docs/v1/espbox3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/m5cores3.jpg" target="_blank" title="M5Stack CoreS3">
-    <img src="docs/v1/m5cores3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/atoms3r.jpg" target="_blank" title="AtomS3R + Echo Base">
-    <img src="docs/v1/atoms3r.jpg" width="240" />
-  </a>
-  <a href="docs/v1/magiclick.jpg" target="_blank" title="マジックボタン2.4">
-    <img src="docs/v1/magiclick.jpg" width="240" />
-  </a>
-  <a href="docs/v1/waveshare.jpg" target="_blank" title="微雪電子 ESP32-S3-Touch-AMOLED-1.8">
-    <img src="docs/v1/waveshare.jpg" width="240" />
-  </a>
-  <a href="docs/v1/lilygo-t-circle-s3.jpg" target="_blank" title="LILYGO T-Circle-S3">
-    <img src="docs/v1/lilygo-t-circle-s3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/xmini-c3.jpg" target="_blank" title="エビ兄さん Mini C3">
-    <img src="docs/v1/xmini-c3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/movecall-cuican-esp32s3.jpg" target="_blank" title="CuiCan">
-    <img src="docs/v1/movecall-cuican-esp32s3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/wmnologo_xingzhi_1.54.jpg" target="_blank" title="無名科技Nologo-星智-1.54">
-    <img src="docs/v1/wmnologo_xingzhi_1.54.jpg" width="240" />
-  </a>
-  <a href="docs/v1/sensecap_watcher.jpg" target="_blank" title="SenseCAP Watcher">
-    <img src="docs/v1/sensecap_watcher.jpg" width="240" />
-  </a>
-  <a href="docs/v1/esp-hi.jpg" target="_blank" title="ESP-HI 超低コストロボット犬">
-    <img src="docs/v1/esp-hi.jpg" width="240" />
-  </a>
-</div>
-
-## ソフトウェア
-
-### ファームウェア書き込み
-
-初心者の方は、まず開発環境を構築せずに書き込み可能なファームウェアを使用することをおすすめします。
-
-ファームウェアはデフォルトで公式 [xiaozhi.me](https://xiaozhi.me) サーバーに接続します。個人ユーザーはアカウント登録でQwenリアルタイムモデルを無料で利用できます。
-
-👉 [初心者向けファームウェア書き込みガイド](https://ccnphfhqs21z.feishu.cn/wiki/Zpz4wXBtdimBrLk25WdcXzxcnNS)
-
-### 開発環境
-
-- Cursor または VSCode
-- ESP-IDFプラグインをインストールし、SDKバージョン5.4以上を選択
-- LinuxはWindowsよりも優れており、コンパイルが速く、ドライバの問題も少ない
-- 本プロジェクトはGoogle C++コードスタイルを採用、コード提出時は準拠を確認してください
-
-### 開発者ドキュメント
-
-- [カスタム開発ボードガイド](main/boards/README.md) - シャオジーAI用のカスタム開発ボード作成方法
-- [MCPプロトコルIoT制御使用法](docs/mcp-usage.md) - MCPプロトコルでIoTデバイスを制御する方法
-- [MCPプロトコルインタラクションフロー](docs/mcp-protocol.md) - デバイス側MCPプロトコルの実装方法
-- [詳細なWebSocket通信プロトコルドキュメント](docs/websocket.md)
-
-## 大規模モデル設定
-
-すでにシャオジーAIチャットボットデバイスをお持ちで、公式サーバーに接続済みの場合は、[xiaozhi.me](https://xiaozhi.me) コンソールで設定できます。
-
-👉 [バックエンド操作ビデオチュートリアル（旧インターフェース）](https://www.bilibili.com/video/BV1jUCUY2EKM/)
-
-## 関連オープンソースプロジェクト
-
-個人PCでサーバーをデプロイする場合は、以下のオープンソースプロジェクトを参照してください：
-
-- [xinnan-tech/xiaozhi-esp32-server](https://github.com/xinnan-tech/xiaozhi-esp32-server) Pythonサーバー
-- [joey-zhou/xiaozhi-esp32-server-java](https://github.com/joey-zhou/xiaozhi-esp32-server-java) Javaサーバー
-- [AnimeAIChat/xiaozhi-server-go](https://github.com/AnimeAIChat/xiaozhi-server-go) Golangサーバー
-
-シャオジー通信プロトコルを利用した他のクライアントプロジェクト：
-
-- [huangjunsen0406/py-xiaozhi](https://github.com/huangjunsen0406/py-xiaozhi) Pythonクライアント
-- [TOM88812/xiaozhi-android-client](https://github.com/TOM88812/xiaozhi-android-client) Androidクライアント
-
-## スター履歴
-
-<a href="https://star-history.com/#78/xiaozhi-esp32&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
- </picture>
-</a>
-
-</details>
