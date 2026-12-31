@@ -1,5 +1,6 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_anim.h"
 #include "string.h"
 #include "lv_vpg/lv_vpg.h"
@@ -182,7 +183,7 @@ anim_view_t* anim_view_create(lv_obj_t *root)
     lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label, lv_color_white(), 0);
     lv_obj_align(label, LV_ALIGN_CENTER, 0, 60);
-    lv_label_set_text(label, "请先上传视频");
+    lv_label_set_text(label, UI_UPLOAD_VIDEO);
     lv_obj_add_flag(label, LV_OBJ_FLAG_HIDDEN);
     _vpg_switch(vw.anim, 0);
 

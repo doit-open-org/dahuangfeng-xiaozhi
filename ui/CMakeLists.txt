@@ -63,8 +63,29 @@ file(GLOB_RECURSE UI_SRC CONFIGURE_DEPENDS
 # 合并从 .mk 文件解析出的源文件
 list(APPEND UI_SRC ${MK_SOURCES})
 
+# 独立编译模拟器时没有 ESP-IDF 的 lang_header 目标，单独生成到构建目录。
+if(NOT LANG_DIR)
+    set(LANG_DIR "zh-CN")
+endif()
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(LANG_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../main/assets/locales")
+set(LANG_SCRIPTS "${CMAKE_CURRENT_SOURCE_DIR}/../scripts")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${LANG_ROOT}/${LANG_DIR}/language.json" "${LANG_ROOT}/en-US/language.json"
+    "${LANG_SCRIPTS}/gen_lang.py" "${LANG_SCRIPTS}/gen_lang_fix.py")
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" "${LANG_SCRIPTS}/gen_lang_fix.py"
+            --input "${LANG_ROOT}/${LANG_DIR}/language.json"
+            --input_fix "${CMAKE_CURRENT_SOURCE_DIR}/../firmware/_common/assets_fix/${LANG_DIR}/language.json"
+            --output "${CMAKE_CURRENT_BINARY_DIR}/assets/lang_config.h"
+    RESULT_VARIABLE LANG_RESULT)
+if(NOT LANG_RESULT EQUAL 0)
+    message(FATAL_ERROR "生成 UI 语言资源失败")
+endif()
+
 # 组织需要导出的包含路径
 set(UI_INC
+    ${CMAKE_CURRENT_BINARY_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/page_manager/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/page/**

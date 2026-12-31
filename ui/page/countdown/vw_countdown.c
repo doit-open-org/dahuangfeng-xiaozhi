@@ -1,10 +1,10 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_countdown.h"
 
 static countdown_view_t vw;
 
-LV_FONT_DECLARE(font_noto_28_4)
 LV_FONT_DECLARE(font_noto_num_32_4)
 LV_FONT_DECLARE(font_noto_num_48_4)
 
@@ -147,7 +147,7 @@ static void on_confirm_btn(lv_event_t *e){
     lv_obj_t *icon = lv_obj_get_child(btn, 0);
     lv_img_set_src(icon, &icon_pause_24);
     vw.timer_ui = lv_timer_create(_countdown_timer, 20, NULL);
-    lv_label_set_text(vw.countdown_title, "正在计时");
+    lv_label_set_text(vw.countdown_title, UI_TIMER_RUNNING);
     lv_obj_remove_flag(vw.countdown_cont, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -169,7 +169,7 @@ void start_countdown(uint32_t time){
         lv_obj_t *btn = lv_obj_get_child(vw.countdown_cont, -1);
         lv_obj_t *icon = lv_obj_get_child(btn, 0);
         lv_img_set_src(icon, &icon_pause_24);
-        lv_label_set_text(vw.countdown_title, "正在计时");
+        lv_label_set_text(vw.countdown_title, UI_TIMER_RUNNING);
         if (lv_obj_has_flag(vw.countdown_cont, LV_OBJ_FLAG_HIDDEN))
         {
             lv_obj_remove_flag(vw.countdown_cont, LV_OBJ_FLAG_HIDDEN);
@@ -189,10 +189,10 @@ static lv_obj_t *create_set_cont(lv_obj_t *parent){
     lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t *label_title = lv_label_create(cont);
-    lv_obj_set_style_text_font(label_title, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label_title, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_title, lv_color_hex(0xFFFFFF), 0);
     lv_obj_set_style_text_align(label_title, LV_TEXT_ALIGN_CENTER, 0);
-    lv_label_set_text(label_title, "倒计时设置");
+    lv_label_set_text(label_title, UI_SET_TIMER);
     lv_obj_align(label_title, LV_ALIGN_TOP_MID, 0, 25);
 
     // 创建容器用于放置时分秒roller和冒号
@@ -308,11 +308,11 @@ static void on_pause_click(lv_event_t *e){
     {
         lv_timer_delete(vw.timer_ui);
         vw.timer_ui = NULL;
-        lv_label_set_text(vw.countdown_title, "暂停计时");
+        lv_label_set_text(vw.countdown_title, UI_TIMER_PAUSED);
         lv_obj_t *icon = lv_obj_get_child(lv_event_get_target(e), 0);
         lv_img_set_src(icon, &icon_play_24);
     }else{
-        lv_label_set_text(vw.countdown_title, "正在计时");
+        lv_label_set_text(vw.countdown_title, UI_TIMER_RUNNING);
         vw.last_time = (uint32_t)lv_tick_get();
         vw.timer_ui = lv_timer_create(_countdown_timer, 20, NULL);
         lv_obj_t *icon = lv_obj_get_child(lv_event_get_target(e), 0);
@@ -341,8 +341,8 @@ static lv_obj_t *create_countdown_cont(lv_obj_t *parent){
     lv_obj_t *title = lv_label_create(cont);
     vw.countdown_title = title;
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 30);
-    lv_obj_set_style_text_font(title, &font_noto_28_4, 0);
-    lv_label_set_text(title, vw.timer_ui==NULL?"暂停计时":"正在计时");
+    lv_obj_set_style_text_font(title, cl_ui_get_font(), 0);
+    lv_label_set_text(title, vw.timer_ui == NULL ? UI_TIMER_PAUSED : UI_TIMER_RUNNING);
     lv_obj_set_style_text_color(title, lv_color_hex(0x0080FF), 0);
 
     lv_obj_t *label_countdown = lv_label_create(cont);

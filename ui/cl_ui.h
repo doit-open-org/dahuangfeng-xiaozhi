@@ -3,7 +3,6 @@
 
 #include "page_manager.h"
 #include "cl_ui.h"
-#include "assert/language.h"
 #ifdef __cplusplus
 extern "C"
 {

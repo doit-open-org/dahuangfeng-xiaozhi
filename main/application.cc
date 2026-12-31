@@ -267,7 +267,7 @@ void Application::CheckNewVersionForCustom() {
         } else {
             // Upgrade success, reboot immediately
             ESP_LOGI(TAG, "Firmware upgrade successful, rebooting...");
-            display->SetChatMessage("system", "Upgrade successful, rebooting...");
+            display->SetChatMessage("system", Lang::Strings::UPGRADE_SUCCESS);
             vTaskDelay(pdMS_TO_TICKS(1000)); // Brief pause to show message
             Reboot();
             return; // This line will never be reached after reboot
@@ -1013,7 +1013,7 @@ bool Application::UpgradeFirmware(Ota& ota, const std::string& url) {
     } else {
         // Upgrade success, reboot immediately
         ESP_LOGI(TAG, "Firmware upgrade successful, rebooting...");
-        display->SetChatMessage("system", "Upgrade successful, rebooting...");
+        display->SetChatMessage("system", Lang::Strings::UPGRADE_SUCCESS);
         vTaskDelay(pdMS_TO_TICKS(1000)); // Brief pause to show message
         Reboot();
         return true;
@@ -1235,14 +1235,16 @@ void Application::ShowOtaInfo(const std::string& code,const std::string& ip) {
 
     Schedule([this,code,ip](){
         auto display = Board::GetInstance().GetDisplay();
-        std::string message;
-        if (ip.empty()) {
-            message = "浏览器访问\nhttp://vbota.esp32.cn/vbota\n设备码:"+code;
-        } else {
-            message = "浏览器访问\nhttp://vbota.esp32.cn/vbota\n或\nhttp://"+ip+"\n设备码:"+code;
+        std::string message = Lang::Strings::UPDATE_BROWSER;
+        message += "\nhttp://vbota.esp32.cn/vbota";
+        if (!ip.empty()) {
+            message += "\n";
+            message += Lang::Strings::UPDATE_OR;
+            message += "\nhttp://" + ip;
         }
-        
-        display->SetStatus("升级模式");
+        message += "\n";
+        message += Lang::Strings::DEVICE_CODE + code;
+        display->SetStatus(Lang::Strings::UPDATE_MODE);
         display->SetChatMessage("system", message.c_str());
         PlaySound(Lang::Sounds::OGG_START_OTA);
         for (const auto& digit : code) {

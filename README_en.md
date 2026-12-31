@@ -31,6 +31,12 @@ Open **Xiaozhi Assistant**, set the following options, then save and exit.
 
 **For private development only.** The device sends the key to the configured service. Use a trusted endpoint and a key issued by that service. The key is stored in plain text in `sdkconfig.live`, may remain in `sdkconfig.live.old` and is embedded in the firmware. Keep these files, `build-live/`, firmware images and flash backups private.
 
+### Display language
+
+In **Xiaozhi Assistant → Default Language**, select **English** (`CONFIG_LANGUAGE_EN_US=y`) or **Chinese** (`CONFIG_LANGUAGE_ZH_CN=y`), then save, rebuild and flash. This controls the device interface and local prompts. Live captions display the original text from the service.
+
+Each language keeps its text in the `strings` section of `main/assets/locales/<locale>/language.json`. To translate a language already in the menu, use the keys in [English](main/assets/locales/en-US/language.json) and [Chinese](main/assets/locales/zh-CN/language.json). Preserve placeholders such as `%d` and `%u` in order. Missing keys fall back to English. The build generates one header for the C pages and C++ application, so translations require no page changes. Check font coverage for additional scripts.
+
 ### 3. Build, flash and monitor
 
 Connect the speaker with a USB data cable and run the following command from the repository root. Press `Ctrl+]` to exit the serial monitor.

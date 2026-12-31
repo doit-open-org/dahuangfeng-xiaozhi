@@ -1,5 +1,6 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_alarm_ring.h"
 #include <time.h>
 #ifndef SIMULATOR
@@ -89,7 +90,7 @@ alarm_ring_view_t* alarm_ring_view_create(lv_obj_t *root)
     lv_obj_t *exit_label = lv_label_create(btb);
     lv_obj_set_style_text_font(exit_label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(exit_label, lv_color_white(), 0);
-    lv_label_set_text(exit_label, "停止");
+    lv_label_set_text(exit_label, UI_STOP);
     lv_obj_center(exit_label);
 
     lv_obj_add_event_cb(btb, _stop_click, LV_EVENT_SHORT_CLICKED, NULL);

@@ -1,4 +1,5 @@
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_music_fft.h"
 #include "lv_bar_spectrum/lv_bar_spectrum.h"
 #include "lv_round_fft/lv_round_fft.h"
@@ -778,8 +779,8 @@ void sys_music_fft_state_init(music_fft_view_t *view, lv_obj_t *root){
     lv_img_set_src(btn_img, play_status==1?&icon_pause_40:&icon_play_40);
     vw->last_play_tick = play_status==1?0:lv_tick_get();
 #else
-    lv_label_set_text(vw->ctrl.title, "男孩");
-    lv_label_set_text(vw->ctrl.singer, "梁博");
+    lv_label_set_text(vw->ctrl.title, UI_MUSIC_TITLE);
+    lv_label_set_text(vw->ctrl.singer, "");
 #endif    
 }
 

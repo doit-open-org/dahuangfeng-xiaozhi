@@ -6,32 +6,6 @@ import re
 import sys
 import gen_lang
 
-HEADER_TEMPLATE = """// Auto-generated language config
-// Language: {lang_code} with en-US fallback
-#pragma once
-
-#include <string_view>
-
-#ifndef {lang_code_for_font}
-    #define {lang_code_for_font}  // 預設語言
-#endif
-
-namespace Lang {{
-    // 语言元数据
-    constexpr const char* CODE = "{lang_code}";
-
-    // 字符串资源 (en-US as fallback for missing keys)
-    namespace Strings {{
-{strings}
-    }}
-
-    // 音效资源 (en-US as fallback for missing audio files)
-    namespace Sounds {{
-{sounds}
-    }}
-}}
-"""
-
 def load_base_language(assets_dir):
     """加载 en-US 基准语言数据"""
     base_lang_path = os.path.join(assets_dir, 'locales', 'en-US', 'language.json')
@@ -99,12 +73,7 @@ def generate_header(input_path, input_fix_path, output_path):
     if fallback_count > 0:
         print(f"  - Fallback to en-US: {fallback_count} strings")
 
-    # 生成字符串常量
-    strings = []
     sounds = []
-    for key, value in merged_strings.items():
-        value = value.replace('"', '\\"')
-        strings.append(f'        constexpr const char* {key.upper()} = "{value}";')
 
     # 收集音效文件：以 en-US 为基准，用户语言覆盖
     current_lang_dir = os.path.join(assets_dir, 'locales', lang_code)
@@ -175,13 +144,7 @@ def generate_header(input_path, input_fix_path, output_path):
         static_cast<size_t>(ogg_{base_name}_end - ogg_{base_name}_start)
         }};''')
 
-    # 填充模板
-    content = HEADER_TEMPLATE.format(
-        lang_code=lang_code,
-        lang_code_for_font=lang_code.replace('-', '_').lower(),
-        strings="\n".join(sorted(strings)),
-        sounds="\n".join(sorted(sounds))
-    )
+    content = gen_lang.render_header(lang_code, merged_strings, sounds)
 
     # 写入文件
     os.makedirs(os.path.dirname(output_path), exist_ok=True)

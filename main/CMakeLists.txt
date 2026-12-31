@@ -181,6 +181,7 @@ else()
 endif()
 
 set(LANG_JSON "${CMAKE_CURRENT_SOURCE_DIR}/${CONFIG_ASSETS_PATH}/locales/${LANG_DIR}/language.json")
+set(LANG_FALLBACK "${CMAKE_CURRENT_SOURCE_DIR}/${CONFIG_ASSETS_PATH}/locales/en-US/language.json")
 set(LANG_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/${CONFIG_ASSETS_PATH}/lang_config.h")
 file(GLOB LANG_SOUNDS ${CMAKE_CURRENT_SOURCE_DIR}/${CONFIG_ASSETS_PATH}/locales/${LANG_DIR}/*.ogg)
 file(GLOB COMMON_SOUNDS ${CMAKE_CURRENT_SOURCE_DIR}/${CONFIG_ASSETS_PATH}/common/*.ogg)
@@ -258,7 +259,8 @@ add_custom_command(
             --input_fix "${FIX_LANG_JSON}"
             --output "${LANG_HEADER}"
     DEPENDS
-        ${LANG_JSON}
+        ${LANG_JSON} ${LANG_FALLBACK}
+        ${PROJECT_DIR}/scripts/gen_lang.py
         ${PROJECT_DIR}/scripts/gen_lang_fix.py
     COMMENT "Generating ${LANG_DIR} language config"
 )
@@ -270,7 +272,7 @@ add_custom_command(
             --language "${LANG_DIR}"
             --output "${LANG_HEADER}"
     DEPENDS
-        ${LANG_JSON}
+        ${LANG_JSON} ${LANG_FALLBACK}
         ${PROJECT_DIR}/scripts/gen_lang.py
     COMMENT "Generating ${LANG_DIR} language config"
 )
@@ -280,6 +282,7 @@ endif()
 add_custom_target(lang_header ALL
     DEPENDS ${LANG_HEADER}
 )
+add_dependencies(${COMPONENT_LIB} lang_header)
 
 # Find ESP-SR component dynamically
 find_component_by_pattern("espressif__esp-sr" ESP_SR_COMPONENT ESP_SR_COMPONENT_PATH)

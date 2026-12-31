@@ -1,6 +1,7 @@
 #include "vw_music_fft.h"
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "lv_round_fft/lv_round_fft.h"
 #include "lv_bar_spectrum/lv_bar_spectrum.h"
 #include <stdlib.h>
@@ -144,7 +145,7 @@ static lv_obj_t* _create_more_cont(lv_obj_t *parent)
     lv_obj_t *label = lv_label_create(btn_mode_bt);
     lv_obj_set_style_text_color(label, lv_color_hex(0xffffff), 0);
     lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
-    lv_label_set_text(label, "蓝牙");
+    lv_label_set_text(label, UI_BLUETOOTH);
     lv_obj_align(label, LV_ALIGN_CENTER, 0, 20);
 
     
@@ -166,7 +167,7 @@ static lv_obj_t* _create_more_cont(lv_obj_t *parent)
     lv_obj_set_style_text_color(label1, lv_color_hex(0xffffff), 0);
     lv_obj_set_style_text_color(label1, lv_color_hex(0x666666), LV_PART_MAIN|LV_STATE_DISABLED);
     lv_obj_set_style_text_font(label1, cl_ui_get_font(), 0);
-    lv_label_set_text(label1, "SD卡");
+    lv_label_set_text(label1, UI_SD_CARD);
     lv_obj_align(label1, LV_ALIGN_CENTER, 0, 20);
 
     lv_obj_align(seg_cont, LV_ALIGN_CENTER, 0, 0);
@@ -239,7 +240,7 @@ static lv_obj_t *_create_list_cont(lv_obj_t *parent){
     lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t* status_bar_label = lv_label_create(cont);
-    lv_label_set_text(status_bar_label, LT_MUSIC_LIST);
+    lv_label_set_text(status_bar_label, UI_MUSIC_LIST);
     lv_obj_set_style_text_font(status_bar_label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(status_bar_label, lv_color_hex(0xFFFFFF), 0);
     lv_obj_align(status_bar_label, LV_ALIGN_TOP_MID, 0, 30);

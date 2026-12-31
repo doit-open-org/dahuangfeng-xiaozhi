@@ -31,6 +31,12 @@ idf.py @firmware/doit/MZ33-JJYX-S3-7014/live.cfg menuconfig
 
 **個人の開発・検証用です。** 端末は設定した接続先にキーを送信します。信頼できるサービスの URL と、そのサービスが発行したキーを使用してください。キーは `sdkconfig.live` に平文で保存され、`sdkconfig.live.old` にも残る場合があります。ファームウェアにも埋め込まれるため、これらの設定ファイル、`build-live/`、ファームウェア、フラッシュのバックアップを共有しないでください。
 
+### 表示言語
+
+**Xiaozhi Assistant → Default Language** で **English**（`CONFIG_LANGUAGE_EN_US=y`）または **Chinese**（`CONFIG_LANGUAGE_ZH_CN=y`）を選び、保存して再ビルドし、書き込んでください。端末の画面表示とローカルの案内に反映されます。会話の字幕にはサービスから届いた原文を表示します。
+
+各言語の文言は `main/assets/locales/<言語コード>/language.json` の `strings` にまとめています。メニューにある言語の翻訳を追加するには、[英語](main/assets/locales/en-US/language.json)と[中国語](main/assets/locales/zh-CN/language.json)を参考に同じキーを使い、`%d` や `%u` などの書式指定子と順序を維持してください。未翻訳の項目は英語で表示されます。ビルド時に C の画面と C++ のアプリで共通のヘッダーを生成するため、画面のコードを変更する必要はありません。新しい文字を使う場合はフォントの対応範囲も確認してください。
+
 ### 3. ビルド、書き込み、シリアルモニター
 
 データ通信対応の USB ケーブルでスピーカーを接続し、リポジトリのルートで次のコマンドを実行します。シリアルモニターは `Ctrl+]` で終了できます。

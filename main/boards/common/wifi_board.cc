@@ -42,7 +42,7 @@ void WifiBoard::EnterWifiConfigMode() {
 auto& application = Application::GetInstance();
     application.SetDeviceState(kDeviceStateWifiConfiguring);
     
-    application.Alert(Lang::Strings::WIFI_CONFIG_MODE, "请使用小程序配网", "", Lang::Sounds::OGG_WIFICONFIG);
+    application.Alert(Lang::Strings::WIFI_CONFIG_MODE, Lang::Strings::BLUFI_SETUP, "", Lang::Sounds::OGG_WIFICONFIG);
     
 #ifdef CONFIG_WIFI_CONFIG_MODE_AUTO_DELAY_RELEASE_DECODER_TIME
     if(CONFIG_WIFI_CONFIG_MODE_AUTO_DELAY_RELEASE_DECODER_TIME != -1){

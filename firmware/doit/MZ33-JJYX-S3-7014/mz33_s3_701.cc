@@ -34,7 +34,6 @@
 
 namespace {
 constexpr int kAecDialogueMaxVolume = 50;
-constexpr const char *kAecVolumeLimitToast = "AEC模式音量最高50";
 
 bool IsDialogueState(DeviceState state)
 {
@@ -153,7 +152,7 @@ void CustomBoard::ChangeVol(int val)
 	int volume = ClampDialogueVolume(requested_volume);
 	codec->SetOutputVolume(volume);
 	if (volume < requested_volume && IsAecDialogueVolumeLimited()) {
-		GetDisplay()->ShowNotification(kAecVolumeLimitToast);
+		GetDisplay()->ShowNotification(Lang::Strings::AEC_VOLUME_LIMIT + std::to_string(kAecDialogueMaxVolume));
 		return;
 	}
 	// GetDisplay()->ShowNotification(Lang::Strings::VOLUME + std::to_string(volume));
@@ -1057,7 +1056,7 @@ void CustomBoard::RegisterVBEvent()
     codec->SetOutputVolume(kAecDialogueMaxVolume);
     auto display = board->GetDisplay();
     if (display != nullptr) {
-        display->ShowNotification(kAecVolumeLimitToast);
+        display->ShowNotification(Lang::Strings::AEC_VOLUME_LIMIT + std::to_string(kAecDialogueMaxVolume));
     }
     }, this);
 }
@@ -1335,7 +1334,7 @@ void CustomBoard::OnStateChanged(){
 			codec->SetOutputVolume(kAecDialogueMaxVolume);
 			auto display = GetDisplay();
 			if (display != nullptr) {
-				display->ShowNotification(kAecVolumeLimitToast);
+				display->ShowNotification(Lang::Strings::AEC_VOLUME_LIMIT + std::to_string(kAecDialogueMaxVolume));
 			}
 		}
     }

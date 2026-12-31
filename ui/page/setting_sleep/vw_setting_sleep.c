@@ -2,10 +2,8 @@
 #include "lvgl.h"
 #include "page_manager.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "lv_toast/lv_toast.h"
-
-
-LV_FONT_DECLARE(font_noto_28_4)
 
 static setting_sleep_view_t vw = {0};
 #define _this    vw
@@ -50,11 +48,11 @@ static void _on_item_click(lv_event_t *e){
     xz_setting_set_int("sleep", (int)sleep_time);
     set_shutdown_time((int)sleep_time);
     lv_obj_set_style_bg_color(_this.set_curr, lv_color_hex(0x53a9ff), 0);
-    lv_toast_show("重启后生效", 1500);
+    lv_toast_show(UI_RESTART_REQUIRED, 1500);
 }
 
 
-static lv_obj_t* creat_sleep_time_item(lv_obj_t * parent, const char *name, int sleep_sec)
+static lv_obj_t* creat_sleep_time_item(lv_obj_t * parent, int sleep_sec)
 {
 
     lv_obj_t *priv = NULL;
@@ -79,9 +77,15 @@ static lv_obj_t* creat_sleep_time_item(lv_obj_t * parent, const char *name, int 
 
 
     lv_obj_t *label = lv_label_create(cont);
-    lv_obj_set_style_text_font(label, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label, lv_color_white(), 0);
-    lv_label_set_text(label, name);
+    if (sleep_sec < 0) {
+        lv_label_set_text(label, UI_NEVER);
+    } else if (sleep_sec < 3600) {
+        lv_label_set_text_fmt(label, UI_MINUTES_FMT, sleep_sec / 60);
+    } else {
+        lv_label_set_text_fmt(label, UI_HOURS_FMT, sleep_sec / 3600);
+    }
     lv_obj_align(label, LV_ALIGN_LEFT_MID, 10, 0);
     
 
@@ -135,21 +139,18 @@ setting_sleep_view_t* setting_sleep_view_create(lv_obj_t *root)
 
     lv_obj_t *title_label = lv_label_create(item_cont);
 
-    lv_obj_set_style_text_font(title_label, &font_noto_28_4, 0);
-    lv_label_set_text(title_label, "自动关机");
+    lv_obj_set_style_text_font(title_label, cl_ui_get_font(), 0);
+    lv_label_set_text(title_label, UI_AUTO_OFF);
     lv_obj_set_height(title_label, 50);
     lv_obj_set_style_text_color(title_label, lv_color_hex(0xe9feff), 0);
     
-    creat_sleep_time_item(item_cont, "从不",    -1);
-    creat_sleep_time_item(item_cont, "5分钟",   5*60);
-    creat_sleep_time_item(item_cont, "10分钟",  10*60);
-    creat_sleep_time_item(item_cont, "30分钟",  30*60);
-    creat_sleep_time_item(item_cont, "1小时",   60*60);
-    creat_sleep_time_item(item_cont, "2小时",   2*60*60);
-    creat_sleep_time_item(item_cont, "3小时",   3*60*60);
-    creat_sleep_time_item(item_cont, "4小时",   4*60*60);
-    creat_sleep_time_item(item_cont, "5小时",   5*60*60);
-    creat_sleep_time_item(item_cont, "6小时",   6*60*60);
+    creat_sleep_time_item(item_cont, -1);
+    creat_sleep_time_item(item_cont, 5 * 60);
+    creat_sleep_time_item(item_cont, 10 * 60);
+    creat_sleep_time_item(item_cont, 30 * 60);
+    for (int hours = 1; hours <= 6; ++hours) {
+        creat_sleep_time_item(item_cont, hours * 3600);
+    }
 
     lv_obj_t *bottom_blank = lv_obj_create(item_cont);
     lv_obj_set_size(bottom_blank, LV_HOR_RES, 100);

@@ -1,5 +1,6 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_net_fail.h"
 #ifndef SIMULATOR
 #include "vb_adapter.h"
@@ -37,7 +38,7 @@ net_fail_view_t* net_fail_view_create(lv_obj_t *root)
     lv_obj_t *title = lv_label_create(root);
     lv_obj_set_style_text_font(title, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xffffff), 0);
-    lv_label_set_text(title, "网络连接失败");
+    lv_label_set_text(title, UI_NETWORK_FAILED);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 60);
 
     // 关闭AI
@@ -49,7 +50,7 @@ net_fail_view_t* net_fail_view_create(lv_obj_t *root)
     lv_obj_t *lbl_disable = lv_label_create(btn_disable);
     lv_obj_set_style_text_font(lbl_disable, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(lbl_disable, lv_color_white(), 0);
-    lv_label_set_text(lbl_disable, "关闭AI");
+    lv_label_set_text(lbl_disable, UI_DISABLE_AI);
     lv_obj_center(lbl_disable);
     lv_obj_add_event_cb(btn_disable, _disable_ai_click, LV_EVENT_SHORT_CLICKED, NULL);
 
@@ -63,7 +64,7 @@ net_fail_view_t* net_fail_view_create(lv_obj_t *root)
     lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
     lv_obj_set_style_text_font(lbl_cancel, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(lbl_cancel, lv_color_white(), 0);
-    lv_label_set_text(lbl_cancel, "取消");
+    lv_label_set_text(lbl_cancel, UI_CANCEL);
     lv_obj_center(lbl_cancel);
     lv_obj_add_event_cb(btn_cancel, _cancel_click, LV_EVENT_SHORT_CLICKED, NULL);
 

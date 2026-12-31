@@ -1,5 +1,6 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include <time.h>
 #include "lv_toast/lv_toast.h"
 #include <string.h>
@@ -10,7 +11,6 @@ static alarm_view_t vw;
 #define TAG "vw_alarm"
 LV_FONT_DECLARE(font_noto_num_32_4)
 LV_FONT_DECLARE(font_noto_num_48_4)
-LV_FONT_DECLARE(font_noto_28_4)
 LV_IMG_DECLARE(icon_delete_28)
 LV_IMG_DECLARE(icon_accept_28)
 LV_IMG_DECLARE(icon_cancel_28)
@@ -25,6 +25,10 @@ static const uint8_t btn_mode_bit[7] = {
     ALARM_MODE_EVERY_THURSDAY, // 周四 - bit4
     ALARM_MODE_EVERY_FRIDAY, // 周五 - bit5
     ALARM_MODE_EVERY_SATURDAY  // 周六 - bit6
+};
+
+static const char *const week_text[] = {
+    UI_SUN, UI_MON, UI_TUE, UI_WED, UI_THU, UI_FRI, UI_SAT
 };
 
 static void show_info_cont();
@@ -210,15 +214,13 @@ lv_obj_t *_create_loop_cont(lv_obj_t *loop){
     lv_obj_set_style_border_width(cont, 0, 0);
     lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
 
-    // 标题 "重复模式"
     lv_obj_t *title_label = lv_label_create(cont);
-    lv_obj_set_style_text_font(title_label, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(title_label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(title_label, lv_color_hex(0xFFFFFF), 0);
-    lv_label_set_text(title_label, "重复模式");
+    lv_label_set_text(title_label, UI_REPEAT_DAYS);
     lv_obj_align(title_label, LV_ALIGN_TOP_MID, 0, 30);
 
     // 圆形按钮容器
-    static const char *week_text[7] = {"日", "一", "二", "三", "四", "五", "六"};
     lv_obj_t *btnmat_cont = lv_obj_create(cont);
     lv_obj_set_size(btnmat_cont, LV_HOR_RES, 200);
     lv_obj_set_style_bg_opa(btnmat_cont, LV_OPA_TRANSP, 0);
@@ -288,7 +290,7 @@ lv_obj_t *_create_loop_cont(lv_obj_t *loop){
     lv_obj_t *label_save = lv_label_create(btn_save);
     lv_obj_set_style_text_font(label_save, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_save, lv_color_white(), 0);
-    lv_label_set_text(label_save, "保存");
+    lv_label_set_text(label_save, UI_SAVE);
     lv_obj_center(label_save);
 
     lv_obj_add_event_cb(btn_save, _btn_loop_save, LV_EVENT_SHORT_CLICKED, cont);
@@ -313,11 +315,10 @@ static lv_obj_t *_create_edit_cont(lv_obj_t *parent){
     lv_obj_set_style_border_width(cont, 0, 0);
     lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
 
-    // 增加标题 "设置时间" (Set Time)
     lv_obj_t *title_label = lv_label_create(cont);
-    lv_obj_set_style_text_font(title_label, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(title_label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(title_label, lv_color_hex(0xFFFFFF), 0);
-    lv_label_set_text(title_label, "设置时间");
+    lv_label_set_text(title_label, UI_SET_TIME);
     lv_obj_align(title_label, LV_ALIGN_TOP_MID, 0, 40);
 
     lv_obj_t *time_cont = lv_obj_create(cont);
@@ -441,26 +442,30 @@ static void show_loop_edit_cont(){
     lv_obj_clear_flag(vw.cont_loop_edit, LV_OBJ_FLAG_HIDDEN);
 }
 
-static void show_info_cont(){
-    lv_label_set_text_fmt(vw.label_time_set, "%02d:%02d", vw.alarm_edit.hour, vw.alarm_edit.min);
-    char repeat_text[32] = {0};
-    uint8_t mode = vw.alarm_edit.mode;
-    if(mode & ALARM_MODE_EVERY_DAY) {
-        strcpy(repeat_text, "每天");
-    } else if(mode == ALARM_MODE_ONCE) {
-        strcpy(repeat_text, "仅一次");
+static void set_repeat_label(lv_obj_t *label, uint8_t mode)
+{
+    lv_label_set_long_mode(label, LV_LABEL_LONG_SCROLL_CIRCULAR);
+    if (mode & ALARM_MODE_EVERY_DAY) {
+        lv_label_set_text(label, UI_EVERY_DAY);
+    } else if (mode == ALARM_MODE_ONCE) {
+        lv_label_set_text(label, UI_ONCE);
     } else {
-        int first = 1;
-        static const char* week_list[7] = {"日","一","二","三","四","五","六"};
-        for(int i=0; i<7; ++i) {
-            if(mode & btn_mode_bit[i]) {
-                if(!first) strcat(repeat_text, "、");
-                strcat(repeat_text, week_list[i]);
-                first = 0;
+        // 根据译文的 UTF-8 字节数给七天和六个分隔符预留空间。
+        char days[sizeof(UI_SUN UI_MON UI_TUE UI_WED UI_THU UI_FRI UI_SAT)
+                  + 6 * (sizeof(UI_DAY_SEPARATOR) - 1)] = {0};
+        for (int i = 0; i < 7; ++i) {
+            if (mode & btn_mode_bit[i]) {
+                if (days[0]) strcat(days, UI_DAY_SEPARATOR);
+                strcat(days, week_text[i]);
             }
         }
+        lv_label_set_text(label, days);
     }
-    lv_label_set_text(vw.label_loop, repeat_text);
+}
+
+static void show_info_cont(){
+    lv_label_set_text_fmt(vw.label_time_set, "%02d:%02d", vw.alarm_edit.hour, vw.alarm_edit.min);
+    set_repeat_label(vw.label_loop, vw.alarm_edit.mode);
     lv_obj_clear_flag(vw.cont_info, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -477,11 +482,10 @@ lv_obj_t *_create_info_cont(lv_obj_t *parent){
     lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
 
 
-    // 增加标题 "设置时间" (Set Time)，居中在上面
     lv_obj_t *title_label = lv_label_create(cont);
-    lv_obj_set_style_text_font(title_label, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(title_label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(title_label, lv_color_hex(0xFFFFFF), 0);
-    lv_label_set_text(title_label, "编辑闹钟");
+    lv_label_set_text(title_label, UI_EDIT_ALARM);
     lv_obj_align(title_label, LV_ALIGN_TOP_MID, 0, 0);
 
     // 新建时间按钮，上面“时间”，下面具体时间，下方对齐且居中
@@ -495,7 +499,7 @@ lv_obj_t *_create_info_cont(lv_obj_t *parent){
 
     // label: 时间
     lv_obj_t *label_menu_time_title = lv_label_create(menu_time);
-    lv_label_set_text(label_menu_time_title, "时间");
+    lv_label_set_text(label_menu_time_title, UI_TIME);
     lv_obj_set_style_text_font(label_menu_time_title, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_menu_time_title, lv_color_hex(0xFFFFFF), 0);
     lv_obj_align(label_menu_time_title, LV_ALIGN_TOP_LEFT, 0, 0);
@@ -519,14 +523,14 @@ lv_obj_t *_create_info_cont(lv_obj_t *parent){
 
     // label: 重复
     lv_obj_t *label_menu_loop_title = lv_label_create(menu_loop);
-    lv_label_set_text(label_menu_loop_title, "重复");
+    lv_label_set_text(label_menu_loop_title, UI_REPEAT);
     lv_obj_set_style_text_font(label_menu_loop_title, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_menu_loop_title, lv_color_hex(0xFFFFFF), 0);
     lv_obj_align(label_menu_loop_title, LV_ALIGN_TOP_LEFT, 0, 0);
 
     // label: 具体重复信息
     lv_obj_t *label_menu_loop_value = lv_label_create(menu_loop);
-    // 构造具体重复信息字符串
+    lv_obj_set_width(label_menu_loop_value, lv_pct(100));
     vw.label_loop = label_menu_loop_value;
     lv_label_set_text(label_menu_loop_value, "");
     lv_obj_set_style_text_font(label_menu_loop_value, cl_ui_get_font(), 0);
@@ -577,7 +581,7 @@ static void _on_add_btn(lv_event_t *e){
     int32_t num = lv_obj_get_child_cnt(vw.cont_list);
     if (num >= 7)
     {
-        lv_toast_show("已达最大闹钟数", 1000);
+        lv_toast_show(UI_ALARM_LIMIT, 1000);
         return;
     }
     
@@ -656,27 +660,10 @@ static lv_obj_t *_create_alarm_item(lv_obj_t *parent, alarm_transfer_t *alarm){
     lv_obj_set_style_text_color(time_label, lv_color_hex(0xffffff), 0);
     lv_obj_align(time_label, LV_ALIGN_TOP_LEFT, 0, 0);
 
-    char repeat_text[32] = {0};
-    uint8_t mode = alarm->mode;
-    if(mode & ALARM_MODE_EVERY_DAY) {
-        strcpy(repeat_text, "每天");
-    } else if(mode == ALARM_MODE_ONCE) {
-        strcpy(repeat_text, "仅一次");
-    } else {
-        int first = 1;
-        static const char* week_list[7] = {"日","一","二","三","四","五","六"};
-        for(int i=0; i<7; ++i) {
-            if(mode & btn_mode_bit[i]) {
-                if(!first) strcat(repeat_text, "、");
-                strcat(repeat_text, week_list[i]);
-                first = 0;
-            }
-        }
-    }
-    
     lv_obj_t *week_label = lv_label_create(cont);
-    // lv_obj_set_size(alarm->week_label, 200, 30);
-    lv_label_set_text(week_label, repeat_text);
+    // 星期缩写可能比中文长，给右侧开关预留空间。
+    lv_obj_set_width(week_label, 160);
+    set_repeat_label(week_label, alarm->mode);
     lv_obj_set_style_text_color(week_label, lv_color_hex(0x808080), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(week_label, cl_ui_get_font(), 0);
     lv_obj_align(week_label, LV_ALIGN_BOTTOM_LEFT, 0, 4);
@@ -752,7 +739,7 @@ alarm_view_t* alarm_view_create(lv_obj_t *root)
 
     // Title Label（显示“闹钟”）
     lv_obj_t *label_title = lv_label_create(cont);
-    lv_label_set_text(label_title, "闹钟");
+    lv_label_set_text(label_title, UI_ALARMS);
     lv_obj_set_style_text_font(label_title, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_title, lv_color_white(), 0); // 文字白色
 

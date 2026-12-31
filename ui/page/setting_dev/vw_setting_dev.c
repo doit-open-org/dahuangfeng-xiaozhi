@@ -1,12 +1,12 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_setting_dev.h"
 #ifndef SIMULATOR
 #include <esp_event.h>
 #endif
 
 static setting_dev_view_t vw;
-LV_FONT_DECLARE(font_noto_28_4)
 
 #define TAG "vw_setting_dev"
 
@@ -92,7 +92,7 @@ static void _create_dialog(lv_obj_t *parent, const char *msg, void (*accept)(voi
     lv_obj_set_style_border_width(cont, 0, 0);
     
     lv_obj_t *dialog = lv_obj_create(cont);
-    lv_obj_set_width(dialog, 200);
+    lv_obj_set_width(dialog, 250);
     lv_obj_set_style_bg_color(dialog, lv_color_hex(0x333333), 0);
     lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(dialog, 20, 0);
@@ -126,22 +126,22 @@ static void _create_dialog(lv_obj_t *parent, const char *msg, void (*accept)(voi
     // 左按钮
     lv_obj_t *btn_left = lv_btn_create(btn_row);
     lv_obj_align_to(btn_left, label, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 80);
-    lv_obj_set_width(btn_left, 80);
+    lv_obj_set_width(btn_left, 96);
     lv_obj_set_height(btn_left, 40);
     lv_obj_center(btn_left);
     lv_obj_t *lbl_left = lv_label_create(btn_left);
     lv_obj_set_style_text_font(lbl_left, cl_ui_get_font(), 0);
-    lv_label_set_text(lbl_left, "取消");
+    lv_label_set_text(lbl_left, UI_CANCEL);
     lv_obj_center(lbl_left);
 
     // 右按钮
     lv_obj_t *btn_right = lv_btn_create(btn_row);
-    lv_obj_set_width(btn_right, 80);
+    lv_obj_set_width(btn_right, 96);
     lv_obj_set_height(btn_right, 40);
     lv_obj_center(btn_right);
     lv_obj_t *lbl_right = lv_label_create(btn_right);
     lv_obj_set_style_text_font(lbl_right, cl_ui_get_font(), 0);
-    lv_label_set_text(lbl_right, "确定");
+    lv_label_set_text(lbl_right, UI_CONFIRM);
     lv_obj_center(lbl_right);
 
     // 按钮回调（如需实现，可在此处添加事件）
@@ -159,7 +159,7 @@ static void _on_reboot(void *arg){
 static void _on_reboot_cb(lv_event_t *e)
 {
     lv_obj_t *root = lv_event_get_user_data(e);
-    _create_dialog(root, "确定重启吗", _on_reboot, NULL);
+    _create_dialog(root, UI_RESTART_PROMPT, _on_reboot, NULL);
 }
 
 setting_dev_view_t* setting_dev_view_create(lv_obj_t *root)
@@ -172,9 +172,9 @@ setting_dev_view_t* setting_dev_view_create(lv_obj_t *root)
     lv_obj_set_scrollbar_mode(root, LV_SCROLLBAR_MODE_OFF);
 
     lv_obj_t *title = lv_label_create(root);
-    lv_obj_set_style_text_font(title, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(title, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xffffff), 0);
-    lv_label_set_text(title, "开发者设置");
+    lv_label_set_text(title, UI_DEVELOPER_SETTINGS);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 40);
 
     lv_obj_t *cont_dev_mode = lv_obj_create(root);
@@ -186,9 +186,9 @@ setting_dev_view_t* setting_dev_view_create(lv_obj_t *root)
     
     lv_obj_t *label_dev_mode = lv_label_create(cont_dev_mode);
     lv_obj_align(label_dev_mode, LV_ALIGN_LEFT_MID, 0, 0);
-    lv_obj_set_style_text_font(label_dev_mode, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label_dev_mode, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_dev_mode, lv_color_hex(0xffffff), 0);
-    lv_label_set_text(label_dev_mode, "开发者模式");
+    lv_label_set_text(label_dev_mode, UI_DEVELOPER_MODE);
 
     lv_obj_t *switch_dev_mode = lv_switch_create(cont_dev_mode);
     lv_obj_set_size(switch_dev_mode, 80, 40);
@@ -213,9 +213,9 @@ setting_dev_view_t* setting_dev_view_create(lv_obj_t *root)
 
     lv_obj_t *label_reboot = lv_label_create(cont_reboot);
     lv_obj_align(label_reboot, LV_ALIGN_LEFT_MID, 0, 0);
-    lv_obj_set_style_text_font(label_reboot, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label_reboot, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_reboot, lv_color_hex(0xffffff), 0);
-    lv_label_set_text(label_reboot, "重启设备");
+    lv_label_set_text(label_reboot, UI_RESTART_DEVICE);
 
     lv_obj_add_event_cb(cont_reboot, _on_reboot_cb, LV_EVENT_CLICKED, root);
 

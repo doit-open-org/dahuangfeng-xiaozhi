@@ -1,12 +1,12 @@
 #include "vw_music.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include <string.h>
 #ifndef SIMULATOR
 #include "vb_adapter.h"
 #include "esp_lvgl_port.h"
 #endif
 
-LV_FONT_DECLARE(font_puhui_20_4)
 
 LV_IMG_DECLARE(img_vinyl_red);       
 LV_IMG_DECLARE(icon_music_one);          
@@ -299,8 +299,8 @@ lv_obj_t *music_list_create(lv_obj_t *parent,
     lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t* status_bar_label = lv_label_create(cont);
-    lv_label_set_text(status_bar_label, LT_MUSIC_LIST);
-    lv_obj_set_style_text_font(status_bar_label, &font_puhui_20_4, 0);
+    lv_label_set_text(status_bar_label, UI_MUSIC_LIST);
+    lv_obj_set_style_text_font(status_bar_label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(status_bar_label, lv_color_hex(0xFFFFFF), 0);
     lv_obj_align(status_bar_label, LV_ALIGN_TOP_MID, 0, 30);
 
@@ -446,8 +446,8 @@ lv_obj_t *music_player_create(lv_obj_t *root){
     lv_obj_set_width(title, 120);
     lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
-    lv_obj_set_style_text_font(title, &font_puhui_20_4, 0);
-    lv_label_set_text(title, LT_MUSIC_TITLE);
+    lv_obj_set_style_text_font(title, cl_ui_get_font(), 0);
+    lv_label_set_text(title, UI_MUSIC_TITLE);
     lv_obj_set_style_text_color(title, lv_color_hex(0xFFFFFF), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 30);
 
@@ -464,7 +464,7 @@ lv_obj_t *music_player_create(lv_obj_t *root){
     lv_obj_set_style_text_align(lyrc, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(lyrc, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_obj_set_style_text_color(lyrc, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(lyrc, &font_puhui_20_4, 0);
+    lv_obj_set_style_text_font(lyrc, cl_ui_get_font(), 0);
     lv_label_set_text(lyrc, " ");
     lv_obj_align_to(lyrc, img_vinyl, LV_ALIGN_OUT_BOTTOM_MID, 0, 2);
     lv_obj_clear_flag(lyrc, LV_OBJ_FLAG_PRESS_LOCK);

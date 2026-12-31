@@ -1,5 +1,6 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_startup.h"
 
 #include "lv_vpg/lv_vpg.h"
@@ -31,7 +32,7 @@ static void _on_vpg_event_cb(lv_event_t *e)
         if (parent)
         {
             lv_obj_t *label = lv_label_create(parent);
-            lv_label_set_text(label, "system err: 0001"); // 可根据需求替换为合适的文案
+            lv_label_set_text(label, UI_STARTUP_ERROR);
             lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
             lv_obj_set_style_text_color(label, lv_color_white(), 0);
             lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
@@ -53,7 +54,7 @@ static void _startup_fallback(lv_obj_t *root)
     if (root != NULL)
     {
         lv_obj_t *label = lv_label_create(root);
-        lv_label_set_text(label, "system err: 0001");
+        lv_label_set_text(label, UI_STARTUP_ERROR);
         lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_text_color(label, lv_color_white(), 0);
         lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);

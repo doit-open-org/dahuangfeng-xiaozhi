@@ -1,5 +1,6 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "string.h"
 #include <ctype.h>
 #include "vw_img_play.h"
@@ -188,7 +189,7 @@ img_play_view_t* img_play_view_create(lv_obj_t *root)
     lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label, lv_color_white(), 0);
     lv_obj_align(label, LV_ALIGN_CENTER, 0, 60);
-    lv_label_set_text(label, "请先上传图片");
+    lv_label_set_text(label, UI_UPLOAD_IMAGE);
     lv_obj_add_flag(label, LV_OBJ_FLAG_HIDDEN);
     _jpg_switch(vw.img, 0);
 

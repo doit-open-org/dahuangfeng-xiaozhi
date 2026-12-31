@@ -1,5 +1,6 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_home.h"
 #include <stdlib.h>
 #include <string.h>
@@ -24,14 +25,6 @@ static bool s_neutral_force_idle_next = false;
 #else
 #define ASSERT_PREXI "P:/SYS1/"
 #endif
-
-#define STATE_CONNECTING "连接中..."
-#define STATE_ERROR      "错误"
-#define STATE_STANDBY    "待命"
-#define STATE_SPEAKING   "说话中..."
-#define STATE_LISTENING  "聆听中..."
-#define STATE_WIFI_CONFIG_MODE "配网模式"
-
 
 LV_IMG_DECLARE(icon_mic);
 LV_IMG_DECLARE(icon_speaker_zzz);
@@ -365,7 +358,7 @@ void cl_set_chat_message(const char *message)
 
 void cl_set_status(const char *status)
 {
-    if (strcmp(status, STATE_STANDBY) == 0)
+    if (strcmp(status, UI_STANDBY) == 0)
     {   
         vw.standby = true;
     }
@@ -375,7 +368,7 @@ void cl_set_status(const char *status)
         return;
     }
     ESP_LOGW(TAG, "status:%s", status);
-    if (strcmp(status, STATE_LISTENING) == 0)
+    if (strcmp(status, UI_LISTENING) == 0)
     {
         lv_label_set_text(vw.status, "");
         if (lv_obj_has_flag(vw.listen, LV_OBJ_FLAG_HIDDEN))
@@ -385,11 +378,11 @@ void cl_set_status(const char *status)
         lv_vpg_set_img(vw.listen, &icon_mic);
         cl_set_emoji("listen");
         lv_label_set_text(vw.chat_message, "");
-    }else if (strcmp(status, STATE_STANDBY) == 0)
+    }else if (strcmp(status, UI_STANDBY) == 0)
     {
         lv_obj_add_flag(vw.listen, LV_OBJ_FLAG_HIDDEN);
         lv_label_set_text(vw.status, "");
-    }else if (strcmp(status, STATE_SPEAKING) == 0)
+    }else if (strcmp(status, UI_SPEAKING) == 0)
     {    
         ESP_LOGW(TAG, "speaking:%s", status);
         lv_label_set_text(vw.status, "");
@@ -398,14 +391,14 @@ void cl_set_status(const char *status)
             lv_obj_clear_flag(vw.listen, LV_OBJ_FLAG_HIDDEN);
         }
         lv_vpg_set_img(vw.listen, &icon_speaker_zzz);
-    }else if (strcmp(status, STATE_ERROR) == 0) {
+    }else if (strcmp(status, UI_ERROR) == 0) {
         lv_label_set_text(vw.status, "");
         if (lv_obj_has_flag(vw.listen, LV_OBJ_FLAG_HIDDEN))
         {
             lv_obj_clear_flag(vw.listen, LV_OBJ_FLAG_HIDDEN);
         }
         lv_vpg_set_img(vw.listen, &icon_WiFi_failed);
-    }else if (strcmp(status, STATE_CONNECTING) == 0)
+    }else if (strcmp(status, UI_CONNECTING) == 0)
     {
         lv_label_set_text(vw.status, "");
         if (lv_obj_has_flag(vw.listen, LV_OBJ_FLAG_HIDDEN))
@@ -413,7 +406,7 @@ void cl_set_status(const char *status)
             lv_obj_clear_flag(vw.listen, LV_OBJ_FLAG_HIDDEN);
         }
         _set_vpg_asset_or_img(vw.listen, ASSERT_PREXI"listen.vpg", &icon_mic);
-    }else if (strcmp(status, STATE_WIFI_CONFIG_MODE) == 0){
+    }else if (strcmp(status, UI_WIFI_CONFIG_MODE) == 0){
         // 配网时沿用对话开始聆听时的表情。
         cl_set_emoji("neutral");
     }
@@ -576,7 +569,7 @@ home_view_t* home_view_create(lv_obj_t *root)
     lv_obj_clear_flag(root, LV_OBJ_FLAG_GESTURE_BUBBLE);
 
 #ifdef SIMULATOR
-    lv_label_set_text(vw.chat_message, "哈哈，这是一条测试消息");
+    lv_label_set_text(vw.chat_message, UI_HELLO_MY_FRIEND);
 #endif
 
     return &vw;

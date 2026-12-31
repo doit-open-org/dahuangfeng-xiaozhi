@@ -1,12 +1,9 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_countdown_done.h"
 
 static countdown_done_view_t vw;
-
-LV_FONT_DECLARE(font_noto_regular_20_4)
-LV_FONT_DECLARE(font_noto_20_4)
-LV_FONT_DECLARE(font_noto_28_4)
 
 #define TAG "vw_countdown_done"
 
@@ -51,30 +48,30 @@ countdown_done_view_t* countdown_done_view_create(lv_obj_t *root, uint32_t time)
     lv_obj_clear_flag(root, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t *label_title = lv_label_create(root);
-    lv_obj_set_style_text_font(label_title, &font_noto_20_4, 0);
-    uint32_t hour = time/1000/3600;
-    uint32_t min = (time/1000/60)%60;
-    uint32_t s = (time/1000)%60;
+    lv_obj_set_style_text_font(label_title, cl_ui_get_font(), 0);
+    unsigned hour = time/1000/3600;
+    unsigned min = (time/1000/60)%60;
+    unsigned s = (time/1000)%60;
 
     vw.time = time;
 
     if (hour>0)
     {
-        lv_label_set_text_fmt(label_title, "共%ld时%ld分%ld秒", hour, min, s);
+        lv_label_set_text_fmt(label_title, UI_DURATION_HMS, hour, min, s);
     }else if (min > 0)
     {
-        lv_label_set_text_fmt(label_title, "共%ld分%ld秒", min, s);
+        lv_label_set_text_fmt(label_title, UI_DURATION_MS, min, s);
     }else{
-        lv_label_set_text_fmt(label_title, "共%ld秒", s);
+        lv_label_set_text_fmt(label_title, UI_DURATION_S, s);
     }
     
     lv_obj_set_style_text_color(label_title, lv_color_hex(0xcccccc), 0);
     lv_obj_align(label_title, LV_ALIGN_TOP_MID, 0, 50);
 
     lv_obj_t *label_title1 = lv_label_create(root);
-    lv_obj_set_style_text_font(label_title1, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label_title1, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_title1, lv_color_hex(0xFFFFFF), 0);
-    lv_label_set_text(label_title1, "计时结束");
+    lv_label_set_text(label_title1, UI_TIMER_DONE);
     lv_obj_align_to(label_title1, label_title, LV_ALIGN_OUT_BOTTOM_MID, 0, 20);
 
     lv_obj_t *btn_repeat = lv_btn_create(root);
@@ -88,9 +85,9 @@ countdown_done_view_t* countdown_done_view_create(lv_obj_t *root, uint32_t time)
     lv_obj_set_style_border_opa(btn_repeat, LV_OPA_COVER, 0);
     lv_obj_set_style_shadow_width(btn_repeat, 0, 0);
     lv_obj_t *btn_label_repeat = lv_label_create(btn_repeat);
-    lv_obj_set_style_text_font(btn_label_repeat, &font_noto_regular_20_4, 0);
+    lv_obj_set_style_text_font(btn_label_repeat, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(btn_label_repeat, lv_color_hex(0xFFFFFF), 0);
-    lv_label_set_text(btn_label_repeat, "重复");
+    lv_label_set_text(btn_label_repeat, UI_REPEAT);
     lv_obj_center(btn_label_repeat);
     lv_obj_add_event_cb(btn_repeat, _on_repaet_btn, LV_EVENT_CLICKED, (void *)time);
 
@@ -105,9 +102,9 @@ countdown_done_view_t* countdown_done_view_create(lv_obj_t *root, uint32_t time)
     lv_obj_set_style_border_opa(btn_close, LV_OPA_COVER, 0);
     lv_obj_set_style_shadow_width(btn_close, 0, 0);
     lv_obj_t *btn_label_close = lv_label_create(btn_close);
-    lv_obj_set_style_text_font(btn_label_close, &font_noto_regular_20_4, 0);
+    lv_obj_set_style_text_font(btn_label_close, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(btn_label_close, lv_color_hex(0x000000), 0);
-    lv_label_set_text(btn_label_close, "关闭");
+    lv_label_set_text(btn_label_close, UI_CLOSE);
     lv_obj_center(btn_label_close);
     lv_obj_add_event_cb(btn_close, _on_close_btn, LV_EVENT_CLICKED, NULL);
 

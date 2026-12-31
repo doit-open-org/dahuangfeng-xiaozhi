@@ -1,5 +1,6 @@
 #include "lvgl.h"
 #include "cl_ui.h"
+#include "assets/lang_config.h"
 #include "vw_setting.h"
 #include "lv_toast/lv_toast.h"
 #include <esp_app_desc.h>
@@ -8,11 +9,8 @@ static setting_view_t vw;
 
 #define TAG "vw_setting"
 
-LV_FONT_DECLARE(font_noto_num_32_4)
-LV_FONT_DECLARE(font_noto_num_48_4)
 LV_IMG_DECLARE(icon_confirm_24)
 
-LV_FONT_DECLARE(font_noto_28_4)
 LV_IMG_DECLARE(icon_power_64)
 LV_IMG_DECLARE(icon_play_64)
 LV_IMG_DECLARE(icon_pair_64)
@@ -96,7 +94,7 @@ static lv_obj_t* creat_setting_item(lv_obj_t * parent, void *icon_src, const cha
     lv_obj_align(icon, LV_ALIGN_LEFT_MID, 2, 0);
 
     lv_obj_t *label = lv_label_create(cont);
-    lv_obj_set_style_text_font(label, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label, lv_color_white(), 0);
     lv_label_set_text(label, title);
     lv_obj_align_to(label, icon, LV_ALIGN_OUT_RIGHT_MID, 10, 0);
@@ -114,7 +112,7 @@ static void _on_switch_ai_change(lv_event_t *e){
     lv_obj_t *sw = lv_event_get_current_target(e);
     int val = lv_obj_has_state(sw, LV_STATE_CHECKED) ? 1 : 0;
     xz_setting_set_int("ai_enable", val);
-    lv_toast_show("重启后生效", 1500);
+    lv_toast_show(UI_RESTART_REQUIRED, 1500);
 }
 
 // 带开关的设置行(图标+标题+右侧switch), 与 creat_setting_item 风格一致但不整行可点
@@ -134,7 +132,7 @@ static lv_obj_t* creat_setting_switch(lv_obj_t *parent, void *icon_src, const ch
     lv_obj_align(icon, LV_ALIGN_LEFT_MID, 2, 0);
 
     lv_obj_t *label = lv_label_create(cont);
-    lv_obj_set_style_text_font(label, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label, lv_color_white(), 0);
     lv_label_set_text(label, title);
     lv_obj_align_to(label, icon, LV_ALIGN_OUT_RIGHT_MID, 10, 0);
@@ -224,9 +222,9 @@ static void _on_time_set_accept(lv_event_t *e){
     lv_obj_add_flag(cont, LV_OBJ_FLAG_HIDDEN);
     if (vw.auto_play_time == 0)
     {
-        lv_label_set_text(vw.label_auto_play_time, "从不");
+        lv_label_set_text(vw.label_auto_play_time, UI_NEVER);
     }else{
-        lv_label_set_text_fmt(vw.label_auto_play_time, "%d秒", vw.auto_play_time);
+        lv_label_set_text_fmt(vw.label_auto_play_time, UI_SECONDS_FMT, vw.auto_play_time);
     }
     
 
@@ -292,9 +290,9 @@ static lv_obj_t *_create_autoplay_setting_cont(lv_obj_t *parent){
     lv_obj_t *title = lv_label_create(main_cont);
     lv_obj_set_size(title, 280, 30);
     lv_obj_set_style_border_width(title, 0, 0);
-    lv_obj_set_style_text_font(title, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(title, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xffffff), 0);
-    lv_label_set_text(title, "自动播放");
+    lv_label_set_text(title, UI_AUTOPLAY);
     lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
 
     // 图片自动播放
@@ -308,15 +306,15 @@ static lv_obj_t *_create_autoplay_setting_cont(lv_obj_t *parent){
 
     lv_obj_t *label_img_auto = lv_label_create(cont_img_auto);
     lv_obj_align(label_img_auto, LV_ALIGN_TOP_LEFT, 10, -3);
-    lv_obj_set_style_text_font(label_img_auto, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label_img_auto, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_img_auto, lv_color_hex(0xffffff), 0);
-    lv_label_set_text(label_img_auto, "图片");
+    lv_label_set_text(label_img_auto, UI_IMAGES);
 
     lv_obj_t *label_img_auto_time = lv_label_create(cont_img_auto);
     lv_obj_align(label_img_auto_time, LV_ALIGN_BOTTOM_LEFT, 15, 5);
     lv_obj_set_style_text_font(label_img_auto_time, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_img_auto_time, lv_color_hex(0xaaaaaa), 0);
-    lv_label_set_text(label_img_auto_time, "从不");
+    lv_label_set_text(label_img_auto_time, UI_NEVER);
     vw.label_auto_play_time = label_img_auto_time;
 
     // 时间设置容器
@@ -329,9 +327,9 @@ static lv_obj_t *_create_autoplay_setting_cont(lv_obj_t *parent){
     lv_obj_t *title1 = lv_label_create(cont_time_set);
     lv_obj_set_size(title1, 280, 30);
     lv_obj_set_style_border_width(title1, 0, 0);
-    lv_obj_set_style_text_font(title1, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(title1, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(title1, lv_color_hex(0xffffff), 0);
-    lv_label_set_text(title1, "设置(秒)");
+    lv_label_set_text(title1, UI_INTERVAL_SECONDS);
     lv_obj_set_style_text_align(title1, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(title1, LV_ALIGN_TOP_MID, 0, 10);
 
@@ -346,9 +344,9 @@ static lv_obj_t *_create_autoplay_setting_cont(lv_obj_t *parent){
     lv_obj_set_style_radius(roller, LV_RADIUS_CIRCLE, 0);
     lv_obj_align(roller, LV_ALIGN_CENTER, 0, 0);
 
-    // 设置roller选项（1-60）
+    // 第一个选项对应存储值 0，后面的选项与秒数一致。
     static const char *roller_options = 
-        "从不\n"
+        UI_NEVER "\n"
         "01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n"
         "11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n"
         "21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n"
@@ -357,9 +355,10 @@ static lv_obj_t *_create_autoplay_setting_cont(lv_obj_t *parent){
         "51\n52\n53\n54\n55\n56\n57\n58\n59\n60";
 
     lv_roller_set_options(roller, roller_options, LV_ROLLER_MODE_NORMAL);
+    // 首项是本地化文字，数字专用字体无法显示。
+    lv_obj_set_style_text_font(roller, cl_ui_get_font(), 0);
+    lv_obj_set_style_text_font(roller, cl_ui_get_font(), LV_PART_SELECTED);
     lv_roller_set_visible_row_count(roller, 3);
-    lv_obj_set_style_text_font(roller, &font_noto_num_32_4, 0);
-    lv_obj_set_style_text_font(roller, &font_noto_num_48_4, LV_PART_SELECTED);
     lv_obj_set_style_text_color(roller, lv_color_hex(0xFFFFFF), 0);
     lv_obj_set_style_text_color(roller, lv_color_hex(0xFFFFFF), LV_PART_SELECTED);
     create_fade_overlay(cont_time_set);
@@ -393,9 +392,9 @@ static lv_obj_t *_create_autoplay_setting_cont(lv_obj_t *parent){
     
     lv_obj_t *label_anim_auto = lv_label_create(cont_anim_auto);
     lv_obj_align(label_anim_auto, LV_ALIGN_LEFT_MID, 0, 0);
-    lv_obj_set_style_text_font(label_anim_auto, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label_anim_auto, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label_anim_auto, lv_color_hex(0xffffff), 0);
-    lv_label_set_text(label_anim_auto, "动画");
+    lv_label_set_text(label_anim_auto, UI_ANIMATION);
 
     lv_obj_t *switch_anim_auto = lv_switch_create(cont_anim_auto);
     lv_obj_set_size(switch_anim_auto, 80, 40);
@@ -423,7 +422,7 @@ static lv_obj_t *_create_autoplay_setting_cont(lv_obj_t *parent){
     vw.auto_play_anim_time = xz_setting_get_int("anim_play", 0);
     if (vw.auto_play_time > 0)
     {
-        lv_label_set_text_fmt(label_img_auto_time, "%d秒", vw.auto_play_time);
+        lv_label_set_text_fmt(label_img_auto_time, UI_SECONDS_FMT, vw.auto_play_time);
     }
     
     if (vw.auto_play_anim_time > 0)
@@ -469,14 +468,14 @@ static void _on_btn_debug(lv_event_t *e){
             }
             last_tick = tick;
             if (count2 == 3) {
-                lv_toast_show("debug mode", 1000);
+                lv_toast_show(UI_DEBUG_MODE, 1000);
                 xz_setting_set_int("debug", 1);
             }else if (count2 >= 10)
             {
                 count1 = 0;
                 count2 = 0;
                 last_tick = 0;
-                lv_toast_show("debug mode 1", 1000);
+                lv_toast_show(UI_DEBUG_MODE_1, 1000);
                 xz_setting_set_int("debug", 3);
             }
         } else {
@@ -513,13 +512,13 @@ static void _create_dialog(lv_obj_t *parent){
     lv_obj_add_flag(cont, LV_OBJ_FLAG_HIDDEN);
     
     lv_obj_t *dialog = lv_obj_create(cont);
-    lv_obj_set_width(dialog, 200);
+    lv_obj_set_width(dialog, 250);
     lv_obj_set_style_pad_all(dialog, 0, 0);
     lv_obj_set_style_pad_top(dialog, 15, 0);
     lv_obj_set_style_bg_color(dialog, lv_color_hex(0x333333), 0);
     lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(dialog, 20, 0);
-    lv_obj_set_style_pad_bottom(dialog, 0, 0);
+    lv_obj_set_style_pad_bottom(dialog, 10, 0);
     lv_obj_set_style_border_width(dialog, 0, 0);
     lv_obj_center(dialog);
 
@@ -527,9 +526,10 @@ static void _create_dialog(lv_obj_t *parent){
     lv_obj_set_style_text_color(label, lv_color_hex(0xffffff), 0);
     lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
     lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP); // 自动换行
-    // lv_obj_set_width(label, LV_PCT(100)); // 设置label宽度，便于换行
-    lv_label_set_text(label, "进入配网模式");
-    lv_obj_align(label, LV_ALIGN_TOP_LEFT, 15, 0);
+    lv_obj_set_width(label, LV_PCT(90));
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(label, UI_ENTER_WIFI_SETUP);
+    lv_obj_align(label, LV_ALIGN_TOP_MID, 0, 0);
 
     lv_obj_set_style_min_height(dialog, 100, 0);
     lv_obj_set_style_max_height(dialog, 200, 0);
@@ -538,9 +538,9 @@ static void _create_dialog(lv_obj_t *parent){
     lv_obj_t *btn_row = lv_obj_create(dialog);
     lv_obj_remove_style_all(btn_row);
     lv_obj_set_style_pad_all(btn_row, 0, 0);
-    lv_obj_align(btn_row, LV_ALIGN_BOTTOM_MID, 0, -10);
     lv_obj_set_width(btn_row, LV_PCT(100));
     lv_obj_set_height(btn_row, 40);
+    lv_obj_align_to(btn_row, label, LV_ALIGN_OUT_BOTTOM_MID, 0, 10);
     lv_obj_set_style_pad_row(btn_row, 10, 0);
     lv_obj_set_flex_flow(btn_row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(btn_row, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -551,22 +551,22 @@ static void _create_dialog(lv_obj_t *parent){
     // 左按钮
     lv_obj_t *btn_left = lv_btn_create(btn_row);
     lv_obj_align_to(btn_left, label, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 80);
-    lv_obj_set_width(btn_left, 80);
+    lv_obj_set_width(btn_left, 96);
     lv_obj_set_height(btn_left, 40);
     lv_obj_center(btn_left);
     lv_obj_t *lbl_left = lv_label_create(btn_left);
     lv_obj_set_style_text_font(lbl_left, cl_ui_get_font(), 0);
-    lv_label_set_text(lbl_left, "取消");
+    lv_label_set_text(lbl_left, UI_CANCEL);
     lv_obj_center(lbl_left);
 
     // 右按钮
     lv_obj_t *btn_right = lv_btn_create(btn_row);
-    lv_obj_set_width(btn_right, 80);
+    lv_obj_set_width(btn_right, 96);
     lv_obj_set_height(btn_right, 40);
     lv_obj_center(btn_right);
     lv_obj_t *lbl_right = lv_label_create(btn_right);
     lv_obj_set_style_text_font(lbl_right, cl_ui_get_font(), 0);
-    lv_label_set_text(lbl_right, "确定");
+    lv_label_set_text(lbl_right, UI_CONFIRM);
     lv_obj_center(lbl_right);
 
     // 按钮回调（如需实现，可在此处添加事件）
@@ -621,14 +621,14 @@ static lv_obj_t* create_info_item(lv_obj_t * parent, const char* label_text, con
     lv_label_set_text(label, label_text);
     lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 0);
     lv_obj_set_style_text_color(label, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(label, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
 
     // 值
     lv_obj_t * value = lv_label_create(cont);
     lv_obj_set_style_max_width(value, 260, 0);
     lv_label_set_text(value, value_text);
     lv_obj_set_style_text_color(value, lv_color_hex(0xacacac), 0);
-    lv_obj_set_style_text_font(value, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(value, cl_ui_get_font(), 0);
     lv_obj_align_to(value, label, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 4);
     lv_label_set_long_mode(value, LV_LABEL_LONG_SCROLL_CIRCULAR);
 
@@ -659,17 +659,17 @@ static lv_obj_t *_create_info_cont(lv_obj_t *parent){
     lv_obj_t *title = lv_label_create(main_cont);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
     lv_obj_set_style_border_width(title, 0, 0);
-    lv_obj_set_style_text_font(title, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(title, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xffffff), 0);
-    lv_label_set_text(title, "关于");
+    lv_label_set_text(title, UI_ABOUT);
     lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
 
-    create_info_item(main_cont, "设备型号", "MZ33");
+    create_info_item(main_cont, UI_MODEL, "MZ33");
     
     // 创建系统信息项
     const esp_app_desc_t *app_desc = esp_app_get_description();
-    lv_obj_t *ver_label = create_info_item(main_cont, "软件版本", app_desc->version);
-    create_info_item(main_cont, "构建日期", get_build_date_iso());
+    lv_obj_t *ver_label = create_info_item(main_cont, UI_SOFTWARE_VERSION, app_desc->version);
+    create_info_item(main_cont, UI_BUILD_DATE, get_build_date_iso());
     lv_obj_t *info_id =  create_info_item(main_cont, "MAC", xz_sys_get_mac());
 
 #ifndef SIMULATOR
@@ -770,15 +770,15 @@ setting_view_t* setting_view_create(lv_obj_t *root)
 
     lv_obj_t *label = lv_label_create(cont);
     lv_obj_set_height(label, 40);
-    lv_obj_set_style_text_font(label, &font_noto_28_4, 0);
+    lv_obj_set_style_text_font(label, cl_ui_get_font(), 0);
     lv_obj_set_style_text_color(label, lv_color_hex(0xFFFFFF), 0);
-    lv_label_set_text(label, "设置");
+    lv_label_set_text(label, UI_SETTINGS);
 
-    creat_setting_switch(cont, &icon_ai_64, "AI模式", xz_setting_get_int("ai_enable", 1) != 0, _on_switch_ai_change);
-    creat_setting_item(cont, &icon_power_64, "自动关机", _on_sleep_menu);
+    creat_setting_switch(cont, &icon_ai_64, UI_AI_MODE, xz_setting_get_int("ai_enable", 1) != 0, _on_switch_ai_change);
+    creat_setting_item(cont, &icon_power_64, UI_AUTO_OFF, _on_sleep_menu);
     // creat_setting_item(cont, &icon_play_64, "自动播放", _on_play_menu);
-    creat_setting_item(cont, &icon_pair_64, "配网模式", _on_pair_menu);
-    creat_setting_item(cont, &icon_about_64, "关于", _on_about_menu);
+    creat_setting_item(cont, &icon_pair_64, UI_WIFI_SETUP, _on_pair_menu);
+    creat_setting_item(cont, &icon_about_64, UI_ABOUT, _on_about_menu);
     
     _create_dialog(root);
     // _creat_usb_cont(cont);

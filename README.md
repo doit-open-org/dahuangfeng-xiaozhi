@@ -31,6 +31,12 @@ idf.py @firmware/doit/MZ33-JJYX-S3-7014/live.cfg menuconfig
 
 **仅限个人开发测试。** 设备会把密钥发给配置的服务。只使用可信地址及该服务签发的密钥。密钥以明文保存在 `sdkconfig.live`，可能留在 `sdkconfig.live.old`，也会编入固件。请勿分享这些配置、`build-live/`、固件或 Flash 备份。
 
+### 屏幕语言
+
+在 **Xiaozhi Assistant → Default Language** 选择 **English**（`CONFIG_LANGUAGE_EN_US=y`）或 **Chinese**（`CONFIG_LANGUAGE_ZH_CN=y`），保存后重新编译、烧录。这个选项控制设备界面和本地提示，实时字幕跟随服务返回的原文。
+
+每种语言的文案集中在 `main/assets/locales/<语言代码>/language.json` 的 `strings` 中。为菜单里已有的语言补充翻译时，参照[英文](main/assets/locales/en-US/language.json)和[中文](main/assets/locales/zh-CN/language.json)填写同名键，保留 `%d`、`%u` 等占位符及顺序。缺失键回退到英文。构建会为 C 页面和 C++ 应用生成同一份语言头，无需修改页面代码。新文字系统需确认字体覆盖相应字符。
+
 ### 3. 编译、烧录并查看串口
 
 用 USB 数据线连接音箱，在仓库根目录执行以下命令。按 `Ctrl+]` 退出串口监视器。

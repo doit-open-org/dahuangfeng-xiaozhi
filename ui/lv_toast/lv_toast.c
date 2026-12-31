@@ -80,6 +80,9 @@ lv_obj_t * lv_toast_show(const char *text, uint32_t stay_time)
 
     /* 文本 label */
     lv_obj_t *label = lv_label_create(toast);
+    // 圆屏底部比中间窄，长译文需在可见范围内换行。
+    lv_obj_set_style_max_width(label, 224, 0);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_text(label, text);
     if (s_toast_font) {
         lv_obj_set_style_text_font(label, s_toast_font, 0);

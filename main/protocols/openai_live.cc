@@ -142,12 +142,12 @@ bool OpenAiLive::Start() {
 bool OpenAiLive::OpenAudioChannel() {
     if (opened) return true;
     if (!initialized_) {
-        SetError("Live configuration unavailable");
+        SetError(Lang::Strings::LIVE_UNAVAILABLE);
         return false;
     }
 #ifdef CONFIG_OPENAI_LIVE_WEBSOCKET
     if (!websocket.Start(microphone, WriteAudio)) {
-        SetError("Live WebSocket unavailable");
+        SetError(Lang::Strings::LIVE_WS_UNAVAILABLE);
         return false;
     }
     opened = true;
@@ -155,14 +155,14 @@ bool OpenAiLive::OpenAudioChannel() {
     live_esp32_status_t state{};
     live_esp32_status(&state);
     if (state.busy) {
-        SetError("Live busy");
+        SetError(Lang::Strings::LIVE_BUSY);
         return false;
     }
     // 启动调用会唤醒另一核的信令任务，需先允许回调。
     opened = true;
     if (live_esp32_start() != ESP_OK) {
         opened = false;
-        SetError("Live busy");
+        SetError(Lang::Strings::LIVE_BUSY);
         return false;
     }
 #endif
@@ -208,7 +208,7 @@ void OpenAiLive::Poll() {
 #ifdef CONFIG_OPENAI_LIVE_WEBSOCKET
     const bool busy = websocket.Busy();
     const bool active = websocket.Active();
-    const char* status = "Live WebSocket disconnected";
+    const char* status = Lang::Strings::LIVE_WS_DISCONNECTED;
 #else
     live_esp32_status_t state{};
     live_esp32_status(&state);

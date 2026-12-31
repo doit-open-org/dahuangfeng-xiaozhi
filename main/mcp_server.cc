@@ -11,6 +11,7 @@
 #include <esp_pthread.h>
 
 #include "application.h"
+#include "assets/lang_config.h"
 #include "display.h"
 #include "oled_display.h"
 #include "board.h"
@@ -75,7 +76,7 @@ void McpServer::AddCommonTools() {
             }
             codec->SetOutputVolume(volume);
             if (volume < requested_volume && board.GetDisplay()) {
-                board.GetDisplay()->ShowNotification("AEC模式最高60");
+                board.GetDisplay()->ShowNotification(Lang::Strings::AEC_VOLUME_LIMIT + std::to_string(volume));
             }
             return true;
         });
